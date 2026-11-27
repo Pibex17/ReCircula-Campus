@@ -1,0 +1,54 @@
+---
+title: Nivel 3 · Componentes de API REST | ReCircula Campus — arquitectura objetivo V2
+---
+flowchart TB
+  subgraph api["API REST · Node.js"]
+  auth["Control de roles<br/>[Componente · middleware]<br/>Verifica identidad, rol y acceso"]
+  sc["SolicitudController<br/>[Componente · controlador]<br/>Crear, aprobar, rechazar, entregar y devolver"]
+  mc["MantenimientoController<br/>[Componente · controlador]<br/>Programar, iniciar y finalizar mantenimiento"]
+  rc2["RecursoController<br/>[Componente · controlador]<br/>Catálogo, publicación, averías y órdenes"]
+  ss["SolicitudService<br/>[Componente · servicio]<br/>Coordina transiciones y transacciones"]
+  ms["MantenimientoService<br/>[Componente · servicio]<br/>Preserva solicitudes y reofrece por orden"]
+  rs["ReparacionService<br/>[Componente · servicio]<br/>Averías, diagnóstico, reparación y retiro"]
+  cs["RecursoService<br/>[Componente · servicio]<br/>Consulta y publicación de recursos"]
+  vd["ValidadorDisponibilidad<br/>[Componente · dominio]<br/>Clasifica reserva / mantenimiento / ninguno"]
+  bs["BitacoraService<br/>[Componente · servicio]<br/>Registra entidad, estados, responsable y fecha"]
+  repo["Repositorios<br/>[Componente · acceso a datos]<br/>Consultas, escrituras y unidad de trabajo; bloqueo por recurso"]
+  end
+  spa["Aplicación web (SPA)<br/>[Contenedor · HTML / JavaScript]<br/>Catálogo, solicitudes y gestión por rol"]
+  db["Base de datos<br/>[Contenedor de datos · PostgreSQL]<br/>Recursos, solicitudes, mantenimiento, órdenes y bitácora"]
+  spa -->|"JSON/HTTPS"| auth
+  auth -->|"Autoriza"| sc
+  auth -->|"Autoriza"| mc
+  auth -->|"Autoriza"| rc2
+  sc -->|"Delega"| ss
+  mc -->|"Delega"| ms
+  rc2 -->|"Averías y órdenes"| rs
+  rc2 -->|"Catálogo y publicación"| cs
+  ss -->|"Valida"| vd
+  cs -->|"Consulta"| vd
+  ms -->|"Reasignación"| ss
+  ss -->|"Audita"| bs
+  ms -->|"Audita"| bs
+  rs -->|"Audita"| bs
+  cs -->|"Audita publicación"| bs
+  ss -->|"Accede / bloquea"| repo
+  ms -->|"Accede / bloquea"| repo
+  rs -->|"Accede / bloquea"| repo
+  cs -->|"Lee / escribe"| repo
+  vd -->|"Consulta intervalos"| repo
+  bs -->|"Persiste bitácora"| repo
+  repo -->|"SQL"| db
+  style spa fill:#2B729F,color:#fff,stroke:#52738B
+  style db fill:#2B729F,color:#fff,stroke:#52738B
+  style auth fill:#E5F0F8,color:#142C40,stroke:#52738B
+  style sc fill:#E5F0F8,color:#142C40,stroke:#52738B
+  style mc fill:#E5F0F8,color:#142C40,stroke:#52738B
+  style rc2 fill:#E5F0F8,color:#142C40,stroke:#52738B
+  style ss fill:#E5F0F8,color:#142C40,stroke:#52738B
+  style ms fill:#E5F0F8,color:#142C40,stroke:#52738B
+  style rs fill:#E5F0F8,color:#142C40,stroke:#52738B
+  style cs fill:#E5F0F8,color:#142C40,stroke:#52738B
+  style vd fill:#E5F0F8,color:#142C40,stroke:#52738B
+  style bs fill:#E5F0F8,color:#142C40,stroke:#52738B
+  style repo fill:#E5F0F8,color:#142C40,stroke:#52738B

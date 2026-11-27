@@ -1,0 +1,24 @@
+C4Component
+title Nivel 3 · Componentes del contenedor API REST
+Container(spa, "Aplicación web (SPA)", "JavaScript", "Cliente de la API")
+Container_Boundary(api, "API REST") {
+  Component(auth, "Control de roles", "Middleware", "Permite cada operación solo al rol correspondiente (US-01)")
+  Component(sc, "SolicitudController", "Controlador", "POST /solicitudes, /aprobar, /rechazar, /devolver")
+  Component(ss, "SolicitudService", "Servicio", "Crea, aprueba, rechaza y registra devoluciones")
+  Component(vd, "ValidadorDisponibilidad", "Dominio", "haySolape: reservas confirmadas y mantenimientos")
+  Component(ms, "MantenimientoService", "Servicio", "Retira recursos y reasigna solicitudes (US-12)")
+  Component(rs, "ReparacionService", "Servicio", "Averías, órdenes y estados del recurso (US-07)")
+  Component(bs, "BitacoraService", "Servicio", "Registra cada transición con responsable y fecha")
+  Component(repo, "Repositorios", "Acceso a datos", "Recurso, Solicitud, Mantenimiento, Orden, Bitácora")
+}
+ContainerDb(db, "Base de datos", "PostgreSQL", "Datos persistentes")
+Rel(spa, auth, "Peticiones", "JSON/HTTPS")
+Rel(auth, sc, "Delega")
+Rel(sc, ss, "Usa")
+Rel(ss, vd, "Consulta disponibilidad")
+Rel(ss, bs, "Registra transición")
+Rel(ms, ss, "Marca solicitudes afectadas")
+Rel(rs, bs, "Registra transición")
+Rel(ss, repo, "Persiste")
+Rel(vd, repo, "Consulta")
+Rel(repo, db, "SQL")

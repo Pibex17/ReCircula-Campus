@@ -1,0 +1,30 @@
+classDiagram
+direction LR
+class SolicitudService {
+  +crear(recursoId, inicio, fin, usuario) Solicitud
+  +aprobar(solicitudId, propietario) Solicitud
+  +rechazar(solicitudId, motivo) Solicitud
+  +registrarDevolucion(solicitudId, fechaReal) Solicitud
+}
+class ValidadorDisponibilidad {
+  +haySolape(recurso, inicio, fin) bool
+}
+class SolicitudRepository {
+  +buscarConfirmadas(recursoId, inicio, fin) Solicitud[]
+  +guardar(solicitud)
+}
+class RecursoRepository {
+  +bloquearPorId(recursoId) Recurso
+}
+class MantenimientoRepository {
+  +buscarEnRango(recursoId, inicio, fin) Mantenimiento[]
+}
+class BitacoraService {
+  +registrar(entidad, anterior, nuevo, usuario)
+}
+SolicitudService --> ValidadorDisponibilidad : haySolape
+SolicitudService --> RecursoRepository : bloquea fila en aprobar
+SolicitudService --> SolicitudRepository
+SolicitudService --> BitacoraService
+ValidadorDisponibilidad --> SolicitudRepository
+ValidadorDisponibilidad --> MantenimientoRepository

@@ -1,0 +1,49 @@
+digraph G {
+graph [rankdir=TB, bgcolor="white", pad="0.26", nodesep="0.30", ranksep="0.50", splines=polyline, fontname="DejaVu Sans", fontsize=19, labelloc=t, label="Nivel 3 · Componentes de API REST | ReCircula Campus\nArquitectura objetivo · V2"];
+node [style="rounded,filled", fontname="DejaVu Sans", margin="0.14,0.10", penwidth=1.1];
+edge [fontname="DejaVu Sans", fontsize=10, color="#546C7E", fontcolor="#233D51", arrowsize=0.7];
+subgraph cluster_api { label="API REST · Node.js"; style="rounded,dashed"; labeljust=l; labelloc=b; color="#7896AB"; margin=18;
+auth [fillcolor="#E5F0F8", color="#52738B", fontcolor="#142C40", shape=box, label=<<FONT POINT-SIZE="11">[Componente · middleware]</FONT><BR/><B><FONT POINT-SIZE="15">Control de roles</FONT></B><BR/><BR/><FONT POINT-SIZE="12">Verifica identidad, rol y acceso</FONT>>];
+sc [fillcolor="#E5F0F8", color="#52738B", fontcolor="#142C40", shape=box, label=<<FONT POINT-SIZE="11">[Componente · controlador]</FONT><BR/><B><FONT POINT-SIZE="15">SolicitudController</FONT></B><BR/><BR/><FONT POINT-SIZE="12">Crear, aprobar, rechazar, entregar y<BR ALIGN="CENTER"/>devolver</FONT>>];
+mc [fillcolor="#E5F0F8", color="#52738B", fontcolor="#142C40", shape=box, label=<<FONT POINT-SIZE="11">[Componente · controlador]</FONT><BR/><B><FONT POINT-SIZE="15">MantenimientoController</FONT></B><BR/><BR/><FONT POINT-SIZE="12">Programar, iniciar y finalizar<BR ALIGN="CENTER"/>mantenimiento</FONT>>];
+rc2 [fillcolor="#E5F0F8", color="#52738B", fontcolor="#142C40", shape=box, label=<<FONT POINT-SIZE="11">[Componente · controlador]</FONT><BR/><B><FONT POINT-SIZE="15">RecursoController</FONT></B><BR/><BR/><FONT POINT-SIZE="12">Catálogo, publicación, averías y<BR ALIGN="CENTER"/>órdenes</FONT>>];
+ss [fillcolor="#E5F0F8", color="#52738B", fontcolor="#142C40", shape=box, label=<<FONT POINT-SIZE="11">[Componente · servicio]</FONT><BR/><B><FONT POINT-SIZE="15">SolicitudService</FONT></B><BR/><BR/><FONT POINT-SIZE="12">Coordina transiciones y transacciones</FONT>>];
+ms [fillcolor="#E5F0F8", color="#52738B", fontcolor="#142C40", shape=box, label=<<FONT POINT-SIZE="11">[Componente · servicio]</FONT><BR/><B><FONT POINT-SIZE="15">MantenimientoService</FONT></B><BR/><BR/><FONT POINT-SIZE="12">Preserva solicitudes y reofrece por<BR ALIGN="CENTER"/>orden</FONT>>];
+rs [fillcolor="#E5F0F8", color="#52738B", fontcolor="#142C40", shape=box, label=<<FONT POINT-SIZE="11">[Componente · servicio]</FONT><BR/><B><FONT POINT-SIZE="15">ReparacionService</FONT></B><BR/><BR/><FONT POINT-SIZE="12">Averías, diagnóstico, reparación y<BR ALIGN="CENTER"/>retiro</FONT>>];
+cs [fillcolor="#E5F0F8", color="#52738B", fontcolor="#142C40", shape=box, label=<<FONT POINT-SIZE="11">[Componente · servicio]</FONT><BR/><B><FONT POINT-SIZE="15">RecursoService</FONT></B><BR/><BR/><FONT POINT-SIZE="12">Consulta y publicación de recursos</FONT>>];
+vd [fillcolor="#E5F0F8", color="#52738B", fontcolor="#142C40", shape=box, label=<<FONT POINT-SIZE="11">[Componente · dominio]</FONT><BR/><B><FONT POINT-SIZE="15">ValidadorDisponibilidad</FONT></B><BR/><BR/><FONT POINT-SIZE="12">Clasifica reserva / mantenimiento /<BR ALIGN="CENTER"/>ninguno</FONT>>];
+bs [fillcolor="#E5F0F8", color="#52738B", fontcolor="#142C40", shape=box, label=<<FONT POINT-SIZE="11">[Componente · servicio]</FONT><BR/><B><FONT POINT-SIZE="15">BitacoraService</FONT></B><BR/><BR/><FONT POINT-SIZE="12">Registra entidad, estados,<BR ALIGN="CENTER"/>responsable y fecha</FONT>>];
+repo [fillcolor="#E5F0F8", color="#52738B", fontcolor="#142C40", shape=box, label=<<FONT POINT-SIZE="11">[Componente · acceso a datos]</FONT><BR/><B><FONT POINT-SIZE="15">Repositorios</FONT></B><BR/><BR/><FONT POINT-SIZE="12">Consultas, escrituras y unidad de<BR ALIGN="CENTER"/>trabajo; bloqueo por recurso</FONT>>];
+{rank=same; auth;} 
+{rank=same; sc; mc; rc2;} 
+{rank=same; ms; ss; rs; cs;} 
+{rank=same; vd; bs;} 
+{rank=same; repo;} 
+}
+spa [fillcolor="#2B729F", color="#52738B", fontcolor="white", shape=box, label=<<FONT POINT-SIZE="11">[Contenedor · HTML / JavaScript]</FONT><BR/><B><FONT POINT-SIZE="15">Aplicación web (SPA)</FONT></B><BR/><BR/><FONT POINT-SIZE="12">Catálogo, solicitudes y gestión por<BR ALIGN="CENTER"/>rol</FONT>>];
+db [fillcolor="#2B729F", color="#52738B", fontcolor="white", shape=cylinder, label=<<FONT POINT-SIZE="11">[Contenedor de datos · PostgreSQL]</FONT><BR/><B><FONT POINT-SIZE="15">Base de datos</FONT></B><BR/><BR/><FONT POINT-SIZE="12">Recursos, solicitudes, mantenimiento,<BR ALIGN="CENTER"/>órdenes y bitácora</FONT>>];
+{rank=same; spa;} 
+{rank=same; db;} 
+spa -> auth [label="JSON/HTTPS"];
+auth -> sc [label="Autoriza"];
+auth -> mc [label="Autoriza"];
+auth -> rc2 [label="Autoriza"];
+sc -> ss [label="Delega"];
+mc -> ms [label="Delega"];
+rc2 -> rs [label="Averías y órdenes"];
+rc2 -> cs [label="Catálogo y publicación"];
+ss -> vd [label="Valida"];
+cs -> vd [label="Consulta"];
+ms -> ss [label="Reasignación"];
+ss -> bs [label="Audita"];
+ms -> bs [label="Audita"];
+rs -> bs [label="Audita"];
+cs -> bs [label="Audita publicación"];
+ss -> repo [label="Accede / bloquea"];
+ms -> repo [label="Accede / bloquea"];
+rs -> repo [label="Accede / bloquea"];
+cs -> repo [label="Lee / escribe"];
+vd -> repo [label="Consulta intervalos"];
+bs -> repo [label="Persiste bitácora"];
+repo -> db [label="SQL"];
+}

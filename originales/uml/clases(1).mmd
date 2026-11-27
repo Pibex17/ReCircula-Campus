@@ -1,0 +1,83 @@
+classDiagram
+direction LR
+class Usuario {
+  +id
+  +nombre
+  +rol : Rol
+}
+class Recurso {
+  +id
+  +nombre
+  +categoria
+  +estado : EstadoRecurso
+  +estaDisponible(inicio, fin) bool
+}
+class Solicitud {
+  +id
+  +inicio
+  +fin
+  +estado : EstadoSolicitud
+  +motivoRechazo
+  +diasRetraso
+  +aprobar()
+  +rechazar(motivo)
+  +registrarDevolucion(fechaReal)
+}
+class ReporteAveria {
+  +id
+  +descripcion
+  +fecha
+}
+class OrdenReparacion {
+  +id
+  +estado
+  +avanzar(nuevoEstado)
+}
+class Mantenimiento {
+  +desde
+  +hasta
+}
+class RegistroBitacora {
+  +entidad
+  +estadoAnterior
+  +estadoNuevo
+  +fecha
+}
+class ValidadorDisponibilidad {
+  +haySolape(recurso, inicio, fin) bool
+}
+class Rol {
+  <<enumeration>>
+  SOLICITANTE
+  PROPIETARIO
+  COORDINADOR
+}
+class EstadoRecurso {
+  <<enumeration>>
+  DISPONIBLE
+  EN_PRESTAMO
+  AVERIADO
+  EN_REPARACION
+  EN_MANTENIMIENTO
+  RETIRADO
+}
+class EstadoSolicitud {
+  <<enumeration>>
+  PENDIENTE
+  APROBADA
+  EN_PRESTAMO
+  DEVUELTA
+  RECHAZADA
+  REQUIERE_REASIGNACION
+}
+Usuario "1" --> "0..*" Recurso : publica (propietario)
+Usuario "1" --> "0..*" Solicitud : realiza (solicitante)
+Recurso "1" --> "0..*" Solicitud : recibe
+Recurso "1" --> "0..*" ReporteAveria : tiene
+ReporteAveria "1" --> "0..1" OrdenReparacion : origina
+Recurso "1" --> "0..*" Mantenimiento : programa
+Usuario "1" --> "0..*" RegistroBitacora : responsable
+Solicitud ..> ValidadorDisponibilidad : usa
+Usuario ..> Rol
+Recurso ..> EstadoRecurso
+Solicitud ..> EstadoSolicitud

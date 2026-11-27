@@ -1,0 +1,5 @@
+B01 PASS: carga y estado vacío
+B02 PASS: solicitud, aprobación, entrega, devolución
+B03 PASS: error por conflicto de fechas
+B04 PASS: mantenimiento programado, activo y reoferta
+Chromium: 144.0.7559.96 | errores JavaScript: 0

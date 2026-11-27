@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="es" data-theme-root>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ReCircula Campus · Prototipo</title>
+<style>
+:root{--bg:#f6f7f4;--sf:#fff;--tx:#1b2a22;--mu:#44544c;--ac:#1f6b4a;--at:#fff;--bd:#c3cec7;--er:#a11d2d;--ok:#14663f;--wa:#7a4f00;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#121a16;--sf:#1b2621;--tx:#eaf2ed;--mu:#b4c2ba;--ac:#5fd29b;--at:#08140d;--bd:#3a4a42;--er:#ff8f9b;--ok:#79e0a9;--wa:#f0c36b}}
+:root[data-theme="dark"]{--bg:#121a16;--sf:#1b2621;--tx:#eaf2ed;--mu:#b4c2ba;--ac:#5fd29b;--at:#08140d;--bd:#3a4a42;--er:#ff8f9b;--ok:#79e0a9;--wa:#f0c36b}
+*,*::before,*::after{box-sizing:inherit}
+html,body{margin:0}
+body{background:var(--bg);color:var(--tx);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+header{background:var(--sf);border-bottom:1px solid var(--bd);padding:12px 16px;display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}
+h1{font-size:1.15rem;margin:0}
+h2{font-size:1.05rem;margin:0 0 8px}
+main{max-width:860px;margin:0 auto;padding:16px}
+label{display:block;font-weight:600;margin:8px 0 4px}
+select,input,textarea,button{font:inherit;color:var(--tx)}
+select,input,textarea{width:100%;padding:8px;border:1px solid var(--bd);border-radius:8px;background:var(--sf)}
+button{cursor:pointer;border:1px solid var(--ac);background:var(--ac);color:var(--at);padding:8px 14px;border-radius:8px;font-weight:600}
+button.sec{background:transparent;color:var(--tx);border-color:var(--bd)}
+button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible,summary:focus-visible{outline:3px solid var(--wa);outline-offset:2px}
+nav{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+nav button{background:transparent;color:var(--tx);border-color:var(--bd)}
+nav button[aria-current="page"]{background:var(--ac);color:var(--at);border-color:var(--ac)}
+.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+.card{background:var(--sf);border:1px solid var(--bd);border-radius:12px;padding:14px;margin-bottom:12px}
+.top{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:flex-start}
+.badge{display:inline-block;border:1px solid currentColor;border-radius:999px;padding:1px 10px;font-size:.85rem;font-weight:600}
+.ok{color:var(--ok)}.er{color:var(--er)}.wa{color:var(--wa)}
+.mu{color:var(--mu);font-size:.92rem}
+.acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+details{margin-top:8px;border-top:1px dashed var(--bd);padding-top:8px}
+summary{cursor:pointer;font-weight:600}
+#msg{position:sticky;top:0;z-index:5;margin-bottom:12px;padding:10px 14px;border-radius:10px;border:1px solid;background:var(--sf);display:none}
+#msg.show{display:block}
+.empty{text-align:center;padding:28px 12px;color:var(--mu);border:2px dashed var(--bd);border-radius:12px}
+.spin{width:28px;height:28px;border:4px solid var(--bd);border-top-color:var(--ac);border-radius:50%;animation:r .8s linear infinite;margin:30px auto}
+@keyframes r{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.spin{animation:none}}
+.sr{position:absolute;left:-9999px}
+</style>
+</head>
+<body>
+<header>
+  <h1>♻️ ReCircula Campus</h1>
+  <div style="min-width:220px">
+    <label for="role" style="margin:0 0 2px">Ingresar como (rol)</label>
+    <select id="role"><option>Solicitante</option><option>Propietario</option><option>Coordinador</option></select>
+  </div>
+</header>
+<main>
+  <p class="mu">Prototipo académico con datos ficticios. Sin pagos. Fecha de hoy: <strong id="hoy"></strong></p>
+  <nav id="nav" aria-label="Secciones"></nav>
+  <div id="msg" role="status" aria-live="polite"></div>
+  <section id="view" aria-live="off"></section>
+  <p><button class="sec" id="reset">Reiniciar datos de prueba</button></p>
+</main>
+<script>
+const D=new Date();
+const iso=d=>d.toISOString().slice(0,10);
+const add=n=>{const d=new Date(D);d.setDate(d.getDate()+n);return iso(d)};
+const hoy=add(0);
+const diff=(a,b)=>Math.round((new Date(b)-new Date(a))/864e5);
+let R,Q,L,nid,role='Solicitante',tab='cat',F={cat:'',ini:'',fin:''},msgT;
+function seed(){
+  R=[{id:1,n:'Calculadora científica Casio fx-991',c:'Calculadoras',e:'Disponible'},
+     {id:2,n:'Mouse inalámbrico',c:'Periféricos',e:'Disponible'},
+     {id:3,n:'Kit Arduino Uno',c:'Kits',e:'Disponible'},
+     {id:4,n:'Teclado USB',c:'Periféricos',e:'Averiado'}];
+  Q=[{id:1,r:1,ini:add(2),fin:add(4),e:'Aprobada',u:'Ana'}];
+  L=[]; nid=2; log('Datos de prueba cargados');
+}
+const log=t=>L.unshift(new Date().toLocaleTimeString('es-EC')+' · '+role+' · '+t);
+const rn=id=>R.find(r=>r.id==id);
+const busy=(rid,a,b)=>Q.some(q=>q.r==rid&&['Aprobada','En préstamo'].includes(q.e)&&q.ini<=b&&a<=q.fin);
+const maint=(r,a,b)=>r.m&&r.m.ini<=b&&a<=r.m.fin;
+const cls=e=>({Disponible:'ok',Aprobada:'ok',Devuelta:'ok','En préstamo':'wa',Pendiente:'wa','En mantenimiento':'wa','Requiere reasignación':'wa'}[e]||'er');
+function say(t,type){const m=document.getElementById('msg');m.className='show '+type;m.textContent=(type==='er'?'Error: ':type==='ok'?'Listo: ':'')+t;m.style.color='var(--'+type+')';m.setAttribute('role',type==='er'?'alert':'status');clearTimeout(msgT);msgT=setTimeout(()=>m.className='',7000)}
+function tabs(){const t=[['cat','Catálogo'],['sol','Solicitudes'],['rec','Recursos y averías']];if(role==='Coordinador')t.push(['his','Historial']);
+  const n=document.getElementById('nav');n.innerHTML=t.map(x=>`<button data-tab="${x[0]}" ${x[0]===tab?'aria-current="page"':''}>${x[1]}</button>`).join('')}
+function show(){tabs();const v=document.getElementById('view');v.innerHTML='<div class="spin" role="status" aria-label="Cargando"></div>';
+  setTimeout(()=>{v.innerHTML={cat:vCat,sol:vSol,rec:vRec,his:vHis}[tab]()},450)}
+function vCat(){
+  const lista=R.filter(r=>!F.cat||r.c===F.cat);
+  const cats=['',...new Set(R.map(r=>r.c))];
+  let h=`<div class="card"><h2>Buscar recurso</h2><div class="row">
+  <div><label for="fc">Categoría</label><select id="fc">${cats.map(c=>`<option value="${c}" ${c===F.cat?'selected':''}>${c||'Todas'}</option>`).join('')}</select></div>
+  <div><label for="fi">Desde</label><input id="fi" type="date" value="${F.ini}"></div>
+  <div><label for="ff">Hasta</label><input id="ff" type="date" value="${F.fin}"></div></div>
+  <div class="acts"><button data-act="filtrar">Aplicar filtros</button><button class="sec" data-act="limpiar">Limpiar</button></div></div>`;
+  if(!lista.length)return h+'<div class="empty">No hay recursos que coincidan con la búsqueda. Prueba con otra categoría.</div>';
+  return h+lista.map(r=>{
+    const rango=F.ini&&F.fin&&F.fin>=F.ini;
+    const ocupado=rango&&busy(r.id,F.ini,F.fin), enMant=rango&&maint(r,F.ini,F.fin);
+    const noDisp=['Averiado','En reparación','En mantenimiento'].includes(r.e)||enMant;
+    const b=noDisp?(enMant&&r.e!=='En mantenimiento'?'En mantenimiento':r.e):ocupado?'Ocupado en esas fechas':'Disponible';
+    const puede=!noDisp&&!ocupado&&role==='Solicitante';
+    return `<article class="card"><div class="top"><div><strong>${r.n}</strong><div class="mu">${r.c}</div></div><span class="badge ${noDisp||ocupado?'er':'ok'}">${b}</span></div>
+    ${puede?`<details><summary>Solicitar préstamo</summary><div class="row"><div><label for="si${r.id}">Inicio</label><input id="si${r.id}" type="date" value="${F.ini}"></div><div><label for="sf${r.id}">Fin</label><input id="sf${r.id}" type="date" value="${F.fin}"></div></div><div class="acts"><button data-act="solicitar" data-id="${r.id}">Enviar solicitud</button></div></details>`
+    :`<p class="mu">${noDisp?'No se puede solicitar en este momento.':ocupado?'Reservado por otra persona en ese rango.':role!=='Solicitante'?'Solo el solicitante puede pedir recursos.':''}</p>`}</article>`}).join('')}
+function vSol(){
+  const lista=Q.filter(q=>role!=='Solicitante'||q.u==='Ana');
+  if(!lista.length)return '<div class="empty">Aún no hay solicitudes. Ve al catálogo y solicita un recurso.</div>';
+  return lista.map(q=>{const r=rn(q.r);const own=role==='Propietario',co=role==='Coordinador';let a='';
+    if(own&&q.e==='Pendiente')a+=`<button data-act="aprobar" data-id="${q.id}">Aprobar</button><details style="flex:1;min-width:220px"><summary>Rechazar</summary><label for="mo${q.id}">Motivo (obligatorio)</label><input id="mo${q.id}"><div class="acts"><button class="sec" data-act="rechazar" data-id="${q.id}">Confirmar rechazo</button></div></details>`;
+    if(own&&q.e==='Aprobada')a+=`<button data-act="entregar" data-id="${q.id}">Registrar entrega</button>`;
+    if((own||co)&&q.e==='En préstamo')a+=`<button data-act="devolver" data-id="${q.id}">Registrar devolución</button>`;
+    return `<article class="card"><div class="top"><div><strong>${r.n}</strong><div class="mu">Solicitud #${q.id} · ${q.ini} a ${q.fin} · ${q.u}</div>${q.mo?`<div class="mu">Motivo: ${q.mo}</div>`:''}${q.tarde!=null?`<div class="mu">Días de retraso: ${q.tarde}</div>`:''}</div><span class="badge ${cls(q.e)}">${q.e}</span></div><div class="acts">${a}</div></article>`}).join('')}
+function vRec(){
+  return R.map(r=>{const co=role==='Coordinador';let a='';
+    if(r.e!=='Averiado'&&r.e!=='En reparación')a+=`<details><summary>Reportar avería</summary><label for="av${r.id}">Descripción (mínimo 10 caracteres)</label><textarea id="av${r.id}" rows="2"></textarea><div class="acts"><button data-act="averia" data-id="${r.id}">Enviar reporte</button></div></details>`;
+    if(co&&r.e==='Averiado')a+=`<div class="acts"><button data-act="reparar" data-id="${r.id}">Iniciar reparación</button></div>`;
+    if(co&&r.e==='En reparación')a+=`<div class="acts"><button data-act="reparada" data-id="${r.id}">Marcar reparada</button></div>`;
+    if(co&&['Disponible','En préstamo'].includes(r.e))a+=`<details><summary>Retirar por mantenimiento</summary><div class="row"><div><label for="mi${r.id}">Desde</label><input id="mi${r.id}" type="date"></div><div><label for="mf${r.id}">Hasta</label><input id="mf${r.id}" type="date"></div></div><div class="acts"><button data-act="mant" data-id="${r.id}">Programar retiro</button></div></details>`;
+    if(co&&r.e==='En mantenimiento')a+=`<div class="acts"><button data-act="fin-mant" data-id="${r.id}">Volver a disponible</button></div>`;
+    return `<article class="card"><div class="top"><div><strong>${r.n}</strong><div class="mu">${r.c}${r.m?` · Mantenimiento ${r.m.ini} a ${r.m.fin}`:''}${r.d?` · Avería: ${r.d}`:''}</div></div><span class="badge ${cls(r.e)}">${r.e}</span></div>${a}</article>`}).join('')}
+function vHis(){return L.length?'<div class="card"><h2>Bitácora de transiciones</h2><ul>'+L.slice(0,25).map(x=>`<li>${x}</li>`).join('')+'</ul></div>':'<div class="empty">Sin movimientos todavía.</div>'}
+const val=id=>document.getElementById(id)?.value.trim()||'';
+const acciones={
+  filtrar(){const a=val('fi'),b=val('ff');if(a&&b&&b<a){say('La fecha final no puede ser anterior a la inicial.','er');return}F={cat:val('fc'),ini:a,fin:b};show()},
+  limpiar(){F={cat:'',ini:'',fin:''};show()},
+  solicitar(id){const a=val('si'+id),b=val('sf'+id),r=rn(id);
+    if(!a||!b)return say('Indica fecha de inicio y de fin.','er');
+    if(b<a)return say('La fecha de fin es anterior al inicio.','er');
+    if(a<hoy)return say('No se puede solicitar con una fecha en el pasado.','er');
+    if(['Averiado','En reparación','En mantenimiento'].includes(r.e)||maint(r,a,b))return say('Este recurso no está disponible: está averiado o en mantenimiento.','er');
+    if(busy(id,a,b))return say('Conflicto: ya hay una reserva confirmada que se superpone con esas fechas.','er');
+    Q.push({id:nid++,r:id,ini:a,fin:b,e:'Pendiente',u:'Ana'});log('Solicitud creada para '+r.n);say('Solicitud enviada. Queda «Pendiente» hasta que el propietario la apruebe.','ok');tab='sol';show()},
+  aprobar(id){const q=Q.find(x=>x.id==id);
+    if(busy(q.r,q.ini,q.fin)){q.e='Rechazada';q.mo='Conflicto de fechas con una reserva ya confirmada';log('Solicitud #'+id+' rechazada por conflicto');say('No se pudo aprobar: otra solicitud ya confirmó esas fechas. Esta quedó «Rechazada».','er')}
+    else{q.e='Aprobada';log('Solicitud #'+id+' aprobada');say('Solicitud aprobada. El recurso queda bloqueado en esas fechas.','ok')}show()},
+  rechazar(id){const m=val('mo'+id);if(!m)return say('El motivo del rechazo es obligatorio.','er');const q=Q.find(x=>x.id==id);q.e='Rechazada';q.mo=m;log('Solicitud #'+id+' rechazada');say('Solicitud rechazada; las fechas quedan libres.','ok');show()},
+  entregar(id){const q=Q.find(x=>x.id==id),r=rn(q.r);q.e='En préstamo';r.e='En préstamo';log('Entrega registrada #'+id);say('Entrega registrada.','ok');show()},
+  devolver(id){const q=Q.find(x=>x.id==id),r=rn(q.r);if(q.e!=='En préstamo')return say('Solo se puede devolver un préstamo en curso.','er');
+    q.e='Devuelta';q.tarde=Math.max(0,diff(q.fin,hoy));r.e=r.m?'En mantenimiento':'Disponible';log('Devolución #'+id);say('Devolución registrada. '+(r.m?'El recurso pasa a mantenimiento programado.':'El recurso vuelve a estar disponible.'),'ok');show()},
+  averia(id){const d=val('av'+id);if(d.length<10)return say('Describe la avería con al menos 10 caracteres.','er');const r=rn(id);r.e='Averiado';r.d=d;log('Avería reportada: '+r.n);say('Avería reportada. El recurso ya no se muestra como disponible.','ok');show()},
+  reparar(id){rn(id).e='En reparación';log('Reparación iniciada');say('Orden de reparación en curso.','ok');show()},
+  reparada(id){const r=rn(id);r.e='Disponible';delete r.d;log('Reparada: '+r.n);say('Recurso reparado y disponible.','ok');show()},
+  mant(id){const a=val('mi'+id),b=val('mf'+id),r=rn(id);if(!a||!b||b<a)return say('Indica un rango de mantenimiento válido.','er');
+    r.m={ini:a,fin:b};let n=0;Q.forEach(q=>{if(q.r==id&&['Pendiente','Aprobada'].includes(q.e)&&q.ini<=b&&a<=q.fin){q.e='Requiere reasignación';n++}});
+    if(r.e!=='En préstamo')r.e='En mantenimiento';log('Mantenimiento programado: '+r.n);
+    say(n?n+' solicitud(es) conservada(s) como «Requiere reasignación».':'Mantenimiento programado.','ok');show()},
+  'fin-mant'(id){const r=rn(id);r.e='Disponible';delete r.m;let n=0;Q.forEach(q=>{if(q.r==id&&q.e==='Requiere reasignación'){q.e='Pendiente';n++}});log('Fin de mantenimiento: '+r.n);say('Recurso disponible. '+n+' solicitud(es) reofrecida(s).','ok');show()}
+};
+document.addEventListener('click',e=>{
+  const t=e.target.closest('[data-tab]');if(t){tab=t.dataset.tab;show();return}
+  const b=e.target.closest('[data-act]');if(b){acciones[b.dataset.act](b.dataset.id?+b.dataset.id:undefined)}});
+document.getElementById('role').addEventListener('change',e=>{role=e.target.value;if(tab==='his'&&role!=='Coordinador')tab='cat';say('Rol activo: '+role+'. El menú muestra solo sus acciones.','ok');show()});
+document.getElementById('reset').addEventListener('click',()=>{seed();F={cat:'',ini:'',fin:''};say('Datos de prueba reiniciados.','ok');show()});
+document.getElementById('hoy').textContent=hoy;
+seed();show();
+</script>
+</body>
+</html>

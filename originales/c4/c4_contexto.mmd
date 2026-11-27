@@ -1,0 +1,10 @@
+C4Context
+title Nivel 1 · Contexto: ReCircula Campus
+Person(sol, "Solicitante", "Estudiante que necesita un recurso por pocos días")
+Person(pro, "Propietario", "Estudiante, docente o laboratorio que presta recursos")
+Person(coo, "Coordinador", "Fija reglas, resuelve excepciones y supervisa reparaciones")
+System(rc, "ReCircula Campus", "Publica recursos, gestiona préstamos sin conflictos de fechas, averías y reparaciones")
+Rel(sol, rc, "Busca, solicita y devuelve recursos")
+Rel(pro, rc, "Publica, aprueba, entrega y recibe devoluciones")
+Rel(coo, rc, "Gestiona reparaciones y mantenimiento")
+UpdateLayoutConfig($c4ShapeInRow="3", $c4BoundaryInRow="1")

@@ -1,0 +1,111 @@
+classDiagram
+direction LR
+class Usuario {
+  +id: UUID
+  +nombre: String
+  +rol: Rol
+}
+class Recurso {
+  +id: UUID
+  +nombre: String
+  +categoria: String
+  +estado: EstadoRecurso
+  +estaDisponible(inicio: Date, fin: Date) Boolean
+}
+class Solicitud {
+  +id: UUID
+  +inicio: Date
+  +fin: Date
+  +creadaEn: DateTime
+  +estado: EstadoSolicitud
+  +motivoRechazo: String [0..1]
+  +fechaDevolucionReal: Date [0..1]
+  +diasRetraso: Integer [0..1]
+  +aprobar()
+  +rechazar(motivo: String)
+  +registrarEntrega()
+  +registrarDevolucion(fechaReal: Date)
+}
+class ReporteAveria {
+  +id: UUID
+  +descripcion: String
+  +fecha: DateTime
+}
+class OrdenReparacion {
+  +id: UUID
+  +estado: EstadoOrden
+  +avanzar(nuevoEstado: EstadoOrden)
+}
+class Mantenimiento {
+  +id: UUID
+  +desde: Date
+  +hasta: Date
+}
+class RegistroBitacora {
+  +id: UUID
+  +tipoEntidad: String
+  +entidadId: UUID
+  +estadoAnterior: String [0..1]
+  +estadoNuevo: String
+  +fecha: DateTime
+}
+class SolicitudService {
+  +crear(recursoId, inicio, fin, usuario) Solicitud
+  +aprobar(solicitudId, propietario) Solicitud
+  +rechazar(solicitudId, motivo) Solicitud
+  +registrarEntrega(solicitudId)
+  +registrarDevolucion(solicitudId, fechaReal)
+}
+class ValidadorDisponibilidad {
+  +haySolape(recurso, inicio, fin) Boolean
+  +clasificarSolape(recurso, inicio, fin) String
+}
+class Rol {
+  <<enumeration>>
+  SOLICITANTE
+  PROPIETARIO
+  COORDINADOR
+}
+class EstadoRecurso {
+  <<enumeration>>
+  DISPONIBLE
+  EN_PRESTAMO
+  AVERIADO
+  EN_REPARACION
+  EN_MANTENIMIENTO
+  RETIRADO
+}
+class EstadoSolicitud {
+  <<enumeration>>
+  PENDIENTE
+  APROBADA
+  EN_PRESTAMO
+  DEVUELTA
+  RECHAZADA
+  REQUIERE_REASIGNACION
+}
+class EstadoOrden {
+  <<enumeration>>
+  REPORTADA
+  DIAGNOSTICADA
+  EN_REPARACION
+  REPARADA
+  NO_REPARABLE
+}
+Usuario "1" --> "0..*" Recurso : publica
+Usuario "1" --> "0..*" Solicitud : solicita
+Recurso "1" --> "0..*" Solicitud : recibe
+Recurso "1" --> "0..*" ReporteAveria : tiene
+Usuario "1" --> "0..*" ReporteAveria : autor
+ReporteAveria "1" --> "0..1" OrdenReparacion : origina
+Recurso "1" --> "0..*" Mantenimiento : programado
+Usuario "1" --> "0..*" RegistroBitacora : responsable
+SolicitudService ..> Solicitud : gestiona
+SolicitudService ..> ValidadorDisponibilidad : usa
+ValidadorDisponibilidad ..> Solicitud : consulta confirmadas
+ValidadorDisponibilidad ..> Mantenimiento : consulta intervalos
+Mantenimiento ..> Solicitud : afecta / reasignación
+Usuario ..> Rol : tipo
+Recurso ..> EstadoRecurso : tipo
+Solicitud ..> EstadoSolicitud : tipo
+OrdenReparacion ..> EstadoOrden : tipo

@@ -1,0 +1,190 @@
+TAP version 13
+# Subtest: P01 · US-04 · dos solicitudes superpuestas: solo una queda confirmada
+ok 1 - P01 · US-04 · dos solicitudes superpuestas: solo una queda confirmada
+  ---
+  duration_ms: 4.418715
+  type: 'test'
+  ...
+# Subtest: P02 · US-04 · rangos contiguos (fin día 10 / inicio día 11) no entran en conflicto
+ok 2 - P02 · US-04 · rangos contiguos (fin día 10 / inicio día 11) no entran en conflicto
+  ---
+  duration_ms: 0.884404
+  type: 'test'
+  ...
+# Subtest: P03 · US-04 · recurso averiado no se presta
+ok 3 - P03 · US-04 · recurso averiado no se presta
+  ---
+  duration_ms: 0.808927
+  type: 'test'
+  ...
+# Subtest: P04 · US-04 · fechas inválidas (fin < inicio y pasado) se rechazan
+ok 4 - P04 · US-04 · fechas inválidas (fin < inicio y pasado) se rechazan
+  ---
+  duration_ms: 1.365386
+  type: 'test'
+  ...
+# Subtest: P05 · US-05 · rechazo exige motivo; con motivo libera las fechas
+ok 5 - P05 · US-05 · rechazo exige motivo; con motivo libera las fechas
+  ---
+  duration_ms: 0.8362
+  type: 'test'
+  ...
+# Subtest: P06 · US-05 · transición inválida: una solicitud Rechazada no puede pasar a Aprobada
+ok 6 - P06 · US-05 · transición inválida: una solicitud Rechazada no puede pasar a Aprobada
+  ---
+  duration_ms: 0.732249
+  type: 'test'
+  ...
+# Subtest: P07 · US-06 · la devolución libera disponibilidad
+ok 7 - P07 · US-06 · la devolución libera disponibilidad
+  ---
+  duration_ms: 1.07667
+  type: 'test'
+  ...
+# Subtest: P08 · US-06 · devolver algo que no está En préstamo se rechaza
+ok 8 - P08 · US-06 · devolver algo que no está En préstamo se rechaza
+  ---
+  duration_ms: 0.698818
+  type: 'test'
+  ...
+# Subtest: P09 · US-06 · días de retraso al devolver tarde
+ok 9 - P09 · US-06 · días de retraso al devolver tarde
+  ---
+  duration_ms: 1.197527
+  type: 'test'
+  ...
+# Subtest: P10 · US-07 · avería con menos de 10 caracteres se rechaza; válida bloquea el recurso
+ok 10 - P10 · US-07 · avería con menos de 10 caracteres se rechaza; válida bloquea el recurso
+  ---
+  duration_ms: 1.060315
+  type: 'test'
+  ...
+# Subtest: P11 · US-07 · avería durante un préstamo NO se pierde al devolver (regresión del error detectado)
+ok 11 - P11 · US-07 · avería durante un préstamo NO se pierde al devolver (regresión del error detectado)
+  ---
+  duration_ms: 1.323491
+  type: 'test'
+  ...
+# Subtest: P12 · Ciclo de reparación: Averiado → En reparación → Disponible; no reparable → Retirado
+ok 12 - P12 · Ciclo de reparación: Averiado → En reparación → Disponible; no reparable → Retirado
+  ---
+  duration_ms: 1.939121
+  type: 'test'
+  ...
+# Subtest: P13 · US-12 (cambio) · mantenimiento conserva solicitudes como «Requiere reasignación» y las reofrece
+ok 13 - P13 · US-12 (cambio) · mantenimiento conserva solicitudes como «Requiere reasignación» y las reofrece
+  ---
+  duration_ms: 1.156303
+  type: 'test'
+  ...
+# Subtest: P14 · US-12 · no se puede solicitar en fechas de mantenimiento programado
+ok 14 - P14 · US-12 · no se puede solicitar en fechas de mantenimiento programado
+  ---
+  duration_ms: 0.678476
+  type: 'test'
+  ...
+# Subtest: P15 · US-03 · filtro por categoría y vistas renderizan sin error
+ok 15 - P15 · US-03 · filtro por categoría y vistas renderizan sin error
+  ---
+  duration_ms: 0.954943
+  type: 'test'
+  ...
+# Subtest: P16 · CA03.2/3: catálogo muestra daño y conflicto por rango
+ok 16 - P16 · CA03.2/3: catálogo muestra daño y conflicto por rango
+  ---
+  duration_ms: 1.255086
+  type: 'test'
+  ...
+# Subtest: P17 · CA04.2: avería posterior impide confirmar
+ok 17 - P17 · CA04.2: avería posterior impide confirmar
+  ---
+  duration_ms: 0.692288
+  type: 'test'
+  ...
+# Subtest: P18 · RN-05: avería posterior a aprobación impide entregar
+ok 18 - P18 · RN-05: avería posterior a aprobación impide entregar
+  ---
+  duration_ms: 0.707482
+  type: 'test'
+  ...
+# Subtest: P19 · CA12.1: conserva dos IDs y no afecta rango ajeno
+ok 19 - P19 · CA12.1: conserva dos IDs y no afecta rango ajeno
+  ---
+  duration_ms: 1.014604
+  type: 'test'
+  ...
+# Subtest: P20 · CA12.2: mantenimiento futuro permite fechas fuera del rango
+ok 20 - P20 · CA12.2: mantenimiento futuro permite fechas fuera del rango
+  ---
+  duration_ms: 0.867938
+  type: 'test'
+  ...
+# Subtest: P21 · CA12.3: reoferta en orden y sin autoaprobación
+ok 21 - P21 · CA12.3: reoferta en orden y sin autoaprobación
+  ---
+  duration_ms: 0.949395
+  type: 'test'
+  ...
+# Subtest: P22 · CA12.4: mantenimiento posterior al préstamo y reajuste por retraso
+ok 22 - P22 · CA12.4: mantenimiento posterior al préstamo y reajuste por retraso
+  ---
+  duration_ms: 1.000834
+  type: 'test'
+  ...
+# Subtest: P23 · CA06.2: fecha real de devolución y auditoría de transición
+ok 23 - P23 · CA06.2: fecha real de devolución y auditoría de transición
+  ---
+  duration_ms: 0.975495
+  type: 'test'
+  ...
+# Subtest: P24 · RN-07: no reparar mientras el préstamo está activo
+ok 24 - P24 · RN-07: no reparar mientras el préstamo está activo
+  ---
+  duration_ms: 1.80217
+  type: 'test'
+  ...
+# Subtest: P25 · RN-01: solicitante no puede aprobar desde acción directa
+ok 25 - P25 · RN-01: solicitante no puede aprobar desde acción directa
+  ---
+  duration_ms: 0.717867
+  type: 'test'
+  ...
+# Subtest: P26 · RN-05: no entregar fuera del periodo ni dos préstamos activos
+ok 26 - P26 · RN-05: no entregar fuera del periodo ni dos préstamos activos
+  ---
+  duration_ms: 1.351054
+  type: 'test'
+  ...
+# Subtest: P27 · CA04.5: revalidar mantenimiento al aprobar incluso si pendiente no fue actualizada
+ok 27 - P27 · CA04.5: revalidar mantenimiento al aprobar incluso si pendiente no fue actualizada
+  ---
+  duration_ms: 0.725469
+  type: 'test'
+  ...
+# Subtest: P28 · interfaz: estado vacío, error y confirmación
+ok 28 - P28 · interfaz: estado vacío, error y confirmación
+  ---
+  duration_ms: 0.645675
+  type: 'test'
+  ...
+# Subtest: P29 · US-08: no saltar diagnóstico y reparación
+ok 29 - P29 · US-08: no saltar diagnóstico y reparación
+  ---
+  duration_ms: 0.634328
+  type: 'test'
+  ...
+# Subtest: P30 · CA03.2: no disponible en reparación, mantenimiento activo o retirado
+ok 30 - P30 · CA03.2: no disponible en reparación, mantenimiento activo o retirado
+  ---
+  duration_ms: 0.831272
+  type: 'test'
+  ...
+1..30
+# tests 30
+# suites 0
+# pass 30
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 109.654326

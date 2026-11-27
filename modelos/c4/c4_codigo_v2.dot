@@ -1,0 +1,24 @@
+digraph G {
+graph [rankdir=TB, bgcolor="white", pad="0.26", nodesep="0.30", ranksep="0.50", splines=polyline, fontname="DejaVu Sans", fontsize=19, labelloc=t, label="Nivel 4 · Código focalizado en SolicitudService | ReCircula Campus\nArquitectura objetivo · V2"];
+node [style="rounded,filled", fontname="DejaVu Sans", margin="0.14,0.10", penwidth=1.1];
+edge [fontname="DejaVu Sans", fontsize=10, color="#546C7E", fontcolor="#233D51", arrowsize=0.7];
+ss [fillcolor="#EDF2F7", color="#52738B", fontcolor="#142C40", shape=box, label=<<FONT POINT-SIZE="11">[Clase · componente ampliado]</FONT><BR/><B><FONT POINT-SIZE="15">SolicitudService</FONT></B><BR/><BR/><FONT POINT-SIZE="12">crear(recursoId, inicio, fin, usuario)<BR ALIGN="LEFT"/>aprobar(solicitudId, propietario)<BR ALIGN="LEFT"/>rechazar(solicitudId, motivo)<BR ALIGN="LEFT"/>registrarEntrega(solicitudId)<BR ALIGN="LEFT"/>registrarDevolucion(solicitudId, fechaReal)</FONT>>];
+vd [fillcolor="#EDF2F7", color="#52738B", fontcolor="#142C40", shape=box, label=<<FONT POINT-SIZE="11">[Clase · dominio]</FONT><BR/><B><FONT POINT-SIZE="15">ValidadorDisponibilidad</FONT></B><BR/><BR/><FONT POINT-SIZE="12">haySolape(recurso, inicio, fin): Boolean<BR ALIGN="LEFT"/>clasificarSolape(recurso, inicio, fin): String</FONT>>];
+tx [fillcolor="#EDF2F7", color="#52738B", fontcolor="#142C40", shape=box, label=<<FONT POINT-SIZE="11">[Clase · infraestructura]</FONT><BR/><B><FONT POINT-SIZE="15">UnidadDeTrabajo</FONT></B><BR/><BR/><FONT POINT-SIZE="12">ejecutarEnTransaccion(operacion)<BR ALIGN="LEFT"/>BEGIN / COMMIT / ROLLBACK</FONT>>];
+rr [fillcolor="#EDF2F7", color="#52738B", fontcolor="#142C40", shape=box, label=<<FONT POINT-SIZE="11">[Clase · repositorio]</FONT><BR/><B><FONT POINT-SIZE="15">RecursoRepository</FONT></B><BR/><BR/><FONT POINT-SIZE="12">bloquearPorId(recursoId): Recurso<BR ALIGN="LEFT"/>guardar(recurso)</FONT>>];
+sr [fillcolor="#EDF2F7", color="#52738B", fontcolor="#142C40", shape=box, label=<<FONT POINT-SIZE="11">[Clase · repositorio]</FONT><BR/><B><FONT POINT-SIZE="15">SolicitudRepository</FONT></B><BR/><BR/><FONT POINT-SIZE="12">buscarPorId(id): Solicitud<BR ALIGN="LEFT"/>buscarConfirmadas(recursoId, inicio, fin)<BR ALIGN="LEFT"/>guardar(solicitud)</FONT>>];
+mr [fillcolor="#EDF2F7", color="#52738B", fontcolor="#142C40", shape=box, label=<<FONT POINT-SIZE="11">[Clase · repositorio]</FONT><BR/><B><FONT POINT-SIZE="15">MantenimientoRepository</FONT></B><BR/><BR/><FONT POINT-SIZE="12">buscarEnRango(recursoId, inicio, fin)</FONT>>];
+bs [fillcolor="#EDF2F7", color="#52738B", fontcolor="#142C40", shape=box, label=<<FONT POINT-SIZE="11">[Clase · servicio]</FONT><BR/><B><FONT POINT-SIZE="15">BitacoraService</FONT></B><BR/><BR/><FONT POINT-SIZE="12">registrar(tipoEntidad, entidadId,<BR ALIGN="LEFT"/>anterior, nuevo, usuario, fecha)</FONT>>];
+br [fillcolor="#EDF2F7", color="#52738B", fontcolor="#142C40", shape=box, label=<<FONT POINT-SIZE="11">[Clase · repositorio]</FONT><BR/><B><FONT POINT-SIZE="15">BitacoraRepository</FONT></B><BR/><BR/><FONT POINT-SIZE="12">guardar(registro)</FONT>>];
+{rank=same; ss;} 
+{rank=same; tx; vd; bs;} 
+{rank=same; rr; sr; mr; br;} 
+ss -> vd [label="Consulta disponibilidad"];
+ss -> tx [label="Coordina transacción"];
+ss -> rr [label="Bloquea y actualiza"];
+ss -> sr [label="Lee y guarda"];
+ss -> bs [label="Audita"];
+vd -> sr [label="Consulta confirmadas"];
+vd -> mr [label="Consulta mantenimiento"];
+bs -> br [label="Persiste"];
+}

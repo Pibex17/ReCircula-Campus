@@ -1,0 +1,11 @@
+C4Container
+title Nivel 2 · Contenedores de ReCircula Campus
+Person(usr, "Usuario del campus", "Solicitante, propietario o coordinador")
+System_Boundary(rc, "ReCircula Campus") {
+  Container(spa, "Aplicación web (SPA)", "HTML, JavaScript", "Catálogo, solicitudes, recursos y averías según el rol")
+  Container(api, "API REST", "Node.js", "Reglas de negocio: disponibilidad, transiciones de estado, roles")
+  ContainerDb(db, "Base de datos", "Relacional (PostgreSQL)", "Recursos, solicitudes, mantenimientos, reparaciones y bitácora")
+}
+Rel(usr, spa, "Usa", "HTTPS")
+Rel(spa, api, "Llama a", "JSON/HTTPS")
+Rel(api, db, "Lee y escribe", "SQL, transacciones")

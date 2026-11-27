@@ -1,0 +1,28 @@
+---
+title: Nivel 4 · Código focalizado en SolicitudService | ReCircula Campus — arquitectura objetivo V2
+---
+flowchart TB
+  ss["SolicitudService<br/>[Clase · componente ampliado]<br/>crear(recursoId, inicio, fin, usuario)<br/>aprobar(solicitudId, propietario)<br/>rechazar(solicitudId, motivo)<br/>registrarEntrega(solicitudId)<br/>registrarDevolucion(solicitudId, fechaReal)"]
+  vd["ValidadorDisponibilidad<br/>[Clase · dominio]<br/>haySolape(recurso, inicio, fin): Boolean<br/>clasificarSolape(recurso, inicio, fin): String"]
+  tx["UnidadDeTrabajo<br/>[Clase · infraestructura]<br/>ejecutarEnTransaccion(operacion)<br/>BEGIN / COMMIT / ROLLBACK"]
+  rr["RecursoRepository<br/>[Clase · repositorio]<br/>bloquearPorId(recursoId): Recurso<br/>guardar(recurso)"]
+  sr["SolicitudRepository<br/>[Clase · repositorio]<br/>buscarPorId(id): Solicitud<br/>buscarConfirmadas(recursoId, inicio, fin)<br/>guardar(solicitud)"]
+  mr["MantenimientoRepository<br/>[Clase · repositorio]<br/>buscarEnRango(recursoId, inicio, fin)"]
+  bs["BitacoraService<br/>[Clase · servicio]<br/>registrar(tipoEntidad, entidadId,<br/>anterior, nuevo, usuario, fecha)"]
+  br["BitacoraRepository<br/>[Clase · repositorio]<br/>guardar(registro)"]
+  ss -->|"Consulta disponibilidad"| vd
+  ss -->|"Coordina transacción"| tx
+  ss -->|"Bloquea y actualiza"| rr
+  ss -->|"Lee y guarda"| sr
+  ss -->|"Audita"| bs
+  vd -->|"Consulta confirmadas"| sr
+  vd -->|"Consulta mantenimiento"| mr
+  bs -->|"Persiste"| br
+  style ss fill:#EDF2F7,color:#142C40,stroke:#52738B
+  style vd fill:#EDF2F7,color:#142C40,stroke:#52738B
+  style tx fill:#EDF2F7,color:#142C40,stroke:#52738B
+  style rr fill:#EDF2F7,color:#142C40,stroke:#52738B
+  style sr fill:#EDF2F7,color:#142C40,stroke:#52738B
+  style mr fill:#EDF2F7,color:#142C40,stroke:#52738B
+  style bs fill:#EDF2F7,color:#142C40,stroke:#52738B
+  style br fill:#EDF2F7,color:#142C40,stroke:#52738B

@@ -1,0 +1,14 @@
+digraph G {
+graph [rankdir=TB, bgcolor="white", pad="0.26", nodesep="0.30", ranksep="0.50", splines=polyline, fontname="DejaVu Sans", fontsize=19, labelloc=t, label="Nivel 1 · Contexto | ReCircula Campus\nArquitectura objetivo · V2"];
+node [style="rounded,filled", fontname="DejaVu Sans", margin="0.14,0.10", penwidth=1.1];
+edge [fontname="DejaVu Sans", fontsize=10, color="#546C7E", fontcolor="#233D51", arrowsize=0.7];
+sol [fillcolor="#17466B", color="#52738B", fontcolor="white", shape=box, label=<<FONT POINT-SIZE="11">[Persona]</FONT><BR/><B><FONT POINT-SIZE="15">Solicitante</FONT></B><BR/><BR/><FONT POINT-SIZE="12">Consulta, solicita y recibe<BR ALIGN="CENTER"/>decisiones</FONT>>];
+pro [fillcolor="#17466B", color="#52738B", fontcolor="white", shape=box, label=<<FONT POINT-SIZE="11">[Persona]</FONT><BR/><B><FONT POINT-SIZE="15">Propietario</FONT></B><BR/><BR/><FONT POINT-SIZE="12">Publica, aprueba, entrega y recibe<BR ALIGN="CENTER"/>devoluciones</FONT>>];
+coo [fillcolor="#17466B", color="#52738B", fontcolor="white", shape=box, label=<<FONT POINT-SIZE="11">[Persona]</FONT><BR/><B><FONT POINT-SIZE="15">Coordinador</FONT></B><BR/><BR/><FONT POINT-SIZE="12">Gestiona mantenimiento, excepciones y<BR ALIGN="CENTER"/>reparación</FONT>>];
+rc [fillcolor="#17649C", color="#52738B", fontcolor="white", shape=box, label=<<FONT POINT-SIZE="11">[Sistema de software]</FONT><BR/><B><FONT POINT-SIZE="15">ReCircula Campus</FONT></B><BR/><BR/><FONT POINT-SIZE="12">Préstamo y reparación de tecnología<BR ALIGN="CENTER"/>estudiantil</FONT>>];
+{rank=same; sol; pro; coo;} 
+{rank=same; rc;} 
+sol -> rc [label="Busca y solicita"];
+pro -> rc [label="Gestiona préstamos"];
+coo -> rc [label="Supervisa mantenimiento"];
+}

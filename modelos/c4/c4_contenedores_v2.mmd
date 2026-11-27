@@ -1,0 +1,23 @@
+---
+title: Nivel 2 · Contenedores | ReCircula Campus — arquitectura objetivo V2
+---
+flowchart TB
+  subgraph sistema["ReCircula Campus"]
+  spa["Aplicación web (SPA)<br/>[Contenedor · HTML / JavaScript]<br/>Catálogo, solicitudes y gestión por rol"]
+  api["API REST<br/>[Contenedor · Node.js]<br/>Autorización, reglas de negocio y transacciones"]
+  db["Base de datos<br/>[Contenedor de datos · PostgreSQL]<br/>Recursos, solicitudes, mantenimiento, órdenes y bitácora"]
+  end
+  sol["Solicitante<br/>[Persona]<br/>Consulta, solicita y recibe decisiones"]
+  pro["Propietario<br/>[Persona]<br/>Publica, aprueba, entrega y recibe devoluciones"]
+  coo["Coordinador<br/>[Persona]<br/>Gestiona mantenimiento, excepciones y reparación"]
+  sol -->|"Usa [HTTPS]"| spa
+  pro -->|"Usa [HTTPS]"| spa
+  coo -->|"Usa [HTTPS]"| spa
+  spa -->|"Peticiones [JSON/HTTPS]"| api
+  api -->|"Consulta y persiste [SQL]"| db
+  style sol fill:#17466B,color:#fff,stroke:#52738B
+  style pro fill:#17466B,color:#fff,stroke:#52738B
+  style coo fill:#17466B,color:#fff,stroke:#52738B
+  style spa fill:#2B729F,color:#fff,stroke:#52738B
+  style api fill:#2B729F,color:#fff,stroke:#52738B
+  style db fill:#2B729F,color:#fff,stroke:#52738B

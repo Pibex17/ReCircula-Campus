@@ -1,0 +1,9 @@
+﻿Comprobación;Resultado técnico V3;Comprobación humana/retorno;Evidencia
+Etiquetas visibles;Sin faltantes en vistas muestreadas;;comprobacion_tecnica.txt
+Teclado y foco;Parcial: foco vuelve a BODY;;03_foco_teclado.png
+Contraste textual;Pares muestreados ≥4,5:1;;comprobacion_tecnica.txt
+Contraste bordes;"1,62:1 claro; 1,66:1 oscuro";;01_catalogo_light.png / 01_catalogo_dark.png
+Estados por texto;Verificado en T1–T3;;04_t3_reasignacion.png
+Mensaje de error;Fecha vacía: role=alert;;02_error.png
+Móvil;360 px sin desbordamiento inicial;;05_movil.png
+Lector de pantalla;No probado;;

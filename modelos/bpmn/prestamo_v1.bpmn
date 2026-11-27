@@ -1,0 +1,365 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" id="Definitions_ReCircula" targetNamespace="https://recircula.example/bpmn">
+  <bpmn:message id="MsgSolicitud" name="Solicitud de préstamo"/>
+  <bpmn:message id="MsgResultado" name="Resultado de solicitud"/>
+  <bpmn:collaboration id="Collaboration_1">
+    <bpmn:participant id="Pool_S" name="Solicitante" processRef="Process_S"/>
+    <bpmn:participant id="Pool_R" name="ReCircula Campus (sistema y propietario)" processRef="Process_R"/>
+    <bpmn:messageFlow id="m1" name="Solicitud" sourceRef="S_Send" targetRef="R_Start" messageRef="MsgSolicitud"/>
+    <bpmn:messageFlow id="m2" name="Resultado" sourceRef="R_SendOK" targetRef="S_Receive" messageRef="MsgResultado"/>
+    <bpmn:messageFlow id="m3" name="Resultado" sourceRef="R_SendNO" targetRef="S_Receive" messageRef="MsgResultado"/>
+  </bpmn:collaboration>
+  <bpmn:process id="Process_S" isExecutable="false">
+    <bpmn:startEvent id="S_Start" name="Inicio">
+      <bpmn:outgoing>s1</bpmn:outgoing>
+    </bpmn:startEvent>
+    <bpmn:task id="S_Find" name="Buscar recurso y fechas">
+      <bpmn:incoming>s1</bpmn:incoming>
+      <bpmn:outgoing>s2</bpmn:outgoing>
+    </bpmn:task>
+    <bpmn:sendTask id="S_Send" name="Enviar solicitud" messageRef="MsgSolicitud">
+      <bpmn:incoming>s2</bpmn:incoming>
+      <bpmn:outgoing>s3</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:receiveTask id="S_Receive" name="Recibir resultado" messageRef="MsgResultado">
+      <bpmn:incoming>s3</bpmn:incoming>
+      <bpmn:outgoing>s4</bpmn:outgoing>
+    </bpmn:receiveTask>
+    <bpmn:endEvent id="S_End" name="Fin de consulta">
+      <bpmn:incoming>s4</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="s1" sourceRef="S_Start" targetRef="S_Find"/>
+    <bpmn:sequenceFlow id="s2" sourceRef="S_Find" targetRef="S_Send"/>
+    <bpmn:sequenceFlow id="s3" sourceRef="S_Send" targetRef="S_Receive"/>
+    <bpmn:sequenceFlow id="s4" sourceRef="S_Receive" targetRef="S_End"/>
+  </bpmn:process>
+  <bpmn:process id="Process_R" isExecutable="false">
+    <bpmn:startEvent id="R_Start" name="Recibida">
+      <bpmn:outgoing>r1</bpmn:outgoing>
+      <bpmn:messageEventDefinition id="MED_Start" messageRef="MsgSolicitud"/>
+    </bpmn:startEvent>
+    <bpmn:task id="R_Check" name="Validar fechas y disponibilidad">
+      <bpmn:documentation>RN-02/03: fechas inclusivas, estado y mantenimiento; si inválida no crear.</bpmn:documentation>
+      <bpmn:incoming>r1</bpmn:incoming>
+      <bpmn:outgoing>r2</bpmn:outgoing>
+    </bpmn:task>
+    <bpmn:exclusiveGateway id="G_Valid" name="¿Válida?" gatewayDirection="Diverging">
+      <bpmn:incoming>r2</bpmn:incoming>
+      <bpmn:outgoing>r3</bpmn:outgoing>
+      <bpmn:outgoing>r13</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:task id="R_Create" name="Crear Pendiente y registrar bitácora">
+      <bpmn:incoming>r3</bpmn:incoming>
+      <bpmn:outgoing>r4</bpmn:outgoing>
+    </bpmn:task>
+    <bpmn:userTask id="R_Review" name="Propietario: revisar solicitud">
+      <bpmn:incoming>r4</bpmn:incoming>
+      <bpmn:outgoing>r5</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:exclusiveGateway id="G_Review" name="¿Aprueba?" gatewayDirection="Diverging">
+      <bpmn:incoming>r5</bpmn:incoming>
+      <bpmn:outgoing>r6</bpmn:outgoing>
+      <bpmn:outgoing>r14</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:task id="R_Recheck" name="Revalidar y decidir (en transacción)">
+      <bpmn:documentation>RN-04: bloquear recurso, verificar propiedad/estado, consultar intervalos; confirmar o registrar resultado no aprobado y bitácora; COMMIT o ROLLBACK.</bpmn:documentation>
+      <bpmn:incoming>r6</bpmn:incoming>
+      <bpmn:outgoing>r7</bpmn:outgoing>
+    </bpmn:task>
+    <bpmn:exclusiveGateway id="G_Approved" name="¿Confirmada?" gatewayDirection="Diverging">
+      <bpmn:incoming>r7</bpmn:incoming>
+      <bpmn:outgoing>r8</bpmn:outgoing>
+      <bpmn:outgoing>r15</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:sendTask id="R_SendOK" name="Notificar aprobación" messageRef="MsgResultado">
+      <bpmn:incoming>r8</bpmn:incoming>
+      <bpmn:outgoing>r9</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:exclusiveGateway id="G_Delivery" name="¿Entrega válida?" gatewayDirection="Diverging">
+      <bpmn:incoming>r9</bpmn:incoming>
+      <bpmn:outgoing>r10</bpmn:outgoing>
+      <bpmn:outgoing>r19</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:userTask id="R_Deliver" name="Propietario: registrar entrega">
+      <bpmn:documentation>RN-05: solicitud Aprobada y recurso Disponible, sin préstamo activo.</bpmn:documentation>
+      <bpmn:incoming>r10</bpmn:incoming>
+      <bpmn:outgoing>r11</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:userTask id="R_Return" name="Propietario: registrar devolución">
+      <bpmn:documentation>RN-06: fecha real, retraso, Devuelta; conservar avería y aplicar calendario.</bpmn:documentation>
+      <bpmn:incoming>r11</bpmn:incoming>
+      <bpmn:outgoing>r12</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:endEvent id="R_End" name="Fin del préstamo">
+      <bpmn:incoming>r12</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:exclusiveGateway id="G_Merge" name="Unir excepciones" gatewayDirection="Converging">
+      <bpmn:incoming>r13</bpmn:incoming>
+      <bpmn:incoming>r14</bpmn:incoming>
+      <bpmn:incoming>r15</bpmn:incoming>
+      <bpmn:outgoing>r16</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:task id="R_Reject" name="Registrar rechazo o reasignación si aplica">
+      <bpmn:documentation>Si no se creó solicitud, no inventar registro; si propietario rechaza, motivo obligatorio; conflicto confirmado: Rechazada; mantenimiento: Requiere reasignación sin perder ID. No duplicar la transición si se registró en la transacción.</bpmn:documentation>
+      <bpmn:incoming>r16</bpmn:incoming>
+      <bpmn:outgoing>r17</bpmn:outgoing>
+    </bpmn:task>
+    <bpmn:sendTask id="R_SendNO" name="Notificar resultado no aprobado" messageRef="MsgResultado">
+      <bpmn:incoming>r17</bpmn:incoming>
+      <bpmn:outgoing>r18</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:endEvent id="R_EndNO" name="Sin préstamo">
+      <bpmn:incoming>r18</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:task id="R_DeliveryError" name="Informar bloqueo de entrega">
+      <bpmn:incoming>r19</bpmn:incoming>
+      <bpmn:outgoing>r20</bpmn:outgoing>
+    </bpmn:task>
+    <bpmn:endEvent id="R_EndError" name="Fin sin entrega">
+      <bpmn:incoming>r20</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="r1" sourceRef="R_Start" targetRef="R_Check"/>
+    <bpmn:sequenceFlow id="r2" sourceRef="R_Check" targetRef="G_Valid"/>
+    <bpmn:sequenceFlow id="r3" sourceRef="G_Valid" targetRef="R_Create" name="Sí">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">solicitudValida</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="r4" sourceRef="R_Create" targetRef="R_Review"/>
+    <bpmn:sequenceFlow id="r5" sourceRef="R_Review" targetRef="G_Review"/>
+    <bpmn:sequenceFlow id="r6" sourceRef="G_Review" targetRef="R_Recheck" name="Sí">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">propietarioAprueba</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="r7" sourceRef="R_Recheck" targetRef="G_Approved"/>
+    <bpmn:sequenceFlow id="r8" sourceRef="G_Approved" targetRef="R_SendOK" name="Sí">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">confirmada</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="r9" sourceRef="R_SendOK" targetRef="G_Delivery"/>
+    <bpmn:sequenceFlow id="r10" sourceRef="G_Delivery" targetRef="R_Deliver" name="Sí">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">entregaValida</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="r11" sourceRef="R_Deliver" targetRef="R_Return"/>
+    <bpmn:sequenceFlow id="r12" sourceRef="R_Return" targetRef="R_End"/>
+    <bpmn:sequenceFlow id="r13" sourceRef="G_Valid" targetRef="G_Merge" name="No">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">not solicitudValida</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="r14" sourceRef="G_Review" targetRef="G_Merge" name="No">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">not propietarioAprueba</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="r15" sourceRef="G_Approved" targetRef="G_Merge" name="No">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">not confirmada</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="r16" sourceRef="G_Merge" targetRef="R_Reject"/>
+    <bpmn:sequenceFlow id="r17" sourceRef="R_Reject" targetRef="R_SendNO"/>
+    <bpmn:sequenceFlow id="r18" sourceRef="R_SendNO" targetRef="R_EndNO"/>
+    <bpmn:sequenceFlow id="r19" sourceRef="G_Delivery" targetRef="R_DeliveryError" name="No">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">not entregaValida</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="r20" sourceRef="R_DeliveryError" targetRef="R_EndError"/>
+  </bpmn:process>
+  <bpmndi:BPMNDiagram id="Diagram_1">
+    <bpmndi:BPMNPlane id="Plane_1" bpmnElement="Collaboration_1">
+      <bpmndi:BPMNShape id="Shape_Pool_S" bpmnElement="Pool_S" isHorizontal="true">
+        <dc:Bounds x="25" y="70" width="1945" height="140"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Pool_R" bpmnElement="Pool_R" isHorizontal="true">
+        <dc:Bounds x="25" y="265" width="1945" height="535"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_S_Start" bpmnElement="S_Start">
+        <dc:Bounds x="82.0" y="117.0" width="36" height="36"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_S_Find" bpmnElement="S_Find">
+        <dc:Bounds x="163.0" y="101.0" width="154" height="68"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_S_Send" bpmnElement="S_Send">
+        <dc:Bounds x="353.0" y="101.0" width="154" height="68"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_S_Receive" bpmnElement="S_Receive">
+        <dc:Bounds x="1053.0" y="101.0" width="154" height="68"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_S_End" bpmnElement="S_End">
+        <dc:Bounds x="1362.0" y="117.0" width="36" height="36"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_R_Start" bpmnElement="R_Start">
+        <dc:Bounds x="82.0" y="337.0" width="36" height="36"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_R_Check" bpmnElement="R_Check">
+        <dc:Bounds x="163.0" y="321.0" width="154" height="68"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_G_Valid" bpmnElement="G_Valid" isMarkerVisible="true">
+        <dc:Bounds x="346.0" y="331.0" width="48" height="48"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_R_Create" bpmnElement="R_Create">
+        <dc:Bounds x="433.0" y="321.0" width="154" height="68"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_R_Review" bpmnElement="R_Review">
+        <dc:Bounds x="613.0" y="321.0" width="154" height="68"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_G_Review" bpmnElement="G_Review" isMarkerVisible="true">
+        <dc:Bounds x="801.0" y="331.0" width="48" height="48"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_R_Recheck" bpmnElement="R_Recheck">
+        <dc:Bounds x="888.0" y="321.0" width="154" height="68"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_G_Approved" bpmnElement="G_Approved" isMarkerVisible="true">
+        <dc:Bounds x="1076.0" y="331.0" width="48" height="48"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_R_SendOK" bpmnElement="R_SendOK">
+        <dc:Bounds x="1163.0" y="321.0" width="154" height="68"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_G_Delivery" bpmnElement="G_Delivery" isMarkerVisible="true">
+        <dc:Bounds x="1351.0" y="331.0" width="48" height="48"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_R_Deliver" bpmnElement="R_Deliver">
+        <dc:Bounds x="1433.0" y="321.0" width="154" height="68"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_R_Return" bpmnElement="R_Return">
+        <dc:Bounds x="1613.0" y="321.0" width="154" height="68"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_R_End" bpmnElement="R_End">
+        <dc:Bounds x="1822.0" y="337.0" width="36" height="36"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_G_Merge" bpmnElement="G_Merge" isMarkerVisible="true">
+        <dc:Bounds x="801.0" y="531.0" width="48" height="48"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_R_Reject" bpmnElement="R_Reject">
+        <dc:Bounds x="888.0" y="521.0" width="154" height="68"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_R_SendNO" bpmnElement="R_SendNO">
+        <dc:Bounds x="1163.0" y="521.0" width="154" height="68"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_R_EndNO" bpmnElement="R_EndNO">
+        <dc:Bounds x="1362.0" y="537.0" width="36" height="36"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_R_DeliveryError" bpmnElement="R_DeliveryError">
+        <dc:Bounds x="1433.0" y="656.0" width="154" height="68"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_R_EndError" bpmnElement="R_EndError">
+        <dc:Bounds x="1672.0" y="672.0" width="36" height="36"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="Edge_s1" bpmnElement="s1">
+        <di:waypoint x="118.0" y="135"/>
+        <di:waypoint x="163.0" y="135"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_s2" bpmnElement="s2">
+        <di:waypoint x="317.0" y="135"/>
+        <di:waypoint x="353.0" y="135"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_s3" bpmnElement="s3">
+        <di:waypoint x="507.0" y="135"/>
+        <di:waypoint x="1053.0" y="135"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_s4" bpmnElement="s4">
+        <di:waypoint x="1207.0" y="135"/>
+        <di:waypoint x="1362.0" y="135"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_r1" bpmnElement="r1">
+        <di:waypoint x="118.0" y="355"/>
+        <di:waypoint x="163.0" y="355"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_r2" bpmnElement="r2">
+        <di:waypoint x="317.0" y="355"/>
+        <di:waypoint x="346.0" y="355"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_r3" bpmnElement="r3">
+        <di:waypoint x="394.0" y="355"/>
+        <di:waypoint x="433.0" y="355"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_r4" bpmnElement="r4">
+        <di:waypoint x="587.0" y="355"/>
+        <di:waypoint x="613.0" y="355"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_r5" bpmnElement="r5">
+        <di:waypoint x="767.0" y="355"/>
+        <di:waypoint x="801.0" y="355"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_r6" bpmnElement="r6">
+        <di:waypoint x="849.0" y="355"/>
+        <di:waypoint x="888.0" y="355"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_r7" bpmnElement="r7">
+        <di:waypoint x="1042.0" y="355"/>
+        <di:waypoint x="1076.0" y="355"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_r8" bpmnElement="r8">
+        <di:waypoint x="1124.0" y="355"/>
+        <di:waypoint x="1163.0" y="355"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_r9" bpmnElement="r9">
+        <di:waypoint x="1317.0" y="355"/>
+        <di:waypoint x="1351.0" y="355"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_r10" bpmnElement="r10">
+        <di:waypoint x="1399.0" y="355"/>
+        <di:waypoint x="1433.0" y="355"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_r11" bpmnElement="r11">
+        <di:waypoint x="1587.0" y="355"/>
+        <di:waypoint x="1613.0" y="355"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_r12" bpmnElement="r12">
+        <di:waypoint x="1767.0" y="355"/>
+        <di:waypoint x="1822.0" y="355"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_r13" bpmnElement="r13">
+        <di:waypoint x="370" y="379"/>
+        <di:waypoint x="370" y="555"/>
+        <di:waypoint x="801" y="555"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_r14" bpmnElement="r14">
+        <di:waypoint x="825" y="379"/>
+        <di:waypoint x="825" y="531"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_r15" bpmnElement="r15">
+        <di:waypoint x="1100" y="379"/>
+        <di:waypoint x="1100" y="470"/>
+        <di:waypoint x="865" y="470"/>
+        <di:waypoint x="865" y="555"/>
+        <di:waypoint x="849" y="555"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_r16" bpmnElement="r16">
+        <di:waypoint x="825" y="579"/>
+        <di:waypoint x="825" y="610"/>
+        <di:waypoint x="965" y="610"/>
+        <di:waypoint x="965" y="589"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_r17" bpmnElement="r17">
+        <di:waypoint x="1042.0" y="555"/>
+        <di:waypoint x="1163.0" y="555"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_r18" bpmnElement="r18">
+        <di:waypoint x="1317.0" y="555"/>
+        <di:waypoint x="1362.0" y="555"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_r19" bpmnElement="r19">
+        <di:waypoint x="1375" y="379"/>
+        <di:waypoint x="1375" y="455"/>
+        <di:waypoint x="1430" y="455"/>
+        <di:waypoint x="1430" y="690"/>
+        <di:waypoint x="1433" y="690"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_r20" bpmnElement="r20">
+        <di:waypoint x="1587.0" y="690"/>
+        <di:waypoint x="1672.0" y="690"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_m1" bpmnElement="m1">
+        <di:waypoint x="430" y="169"/>
+        <di:waypoint x="430" y="238"/>
+        <di:waypoint x="100" y="238"/>
+        <di:waypoint x="100" y="337"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_m2" bpmnElement="m2">
+        <di:waypoint x="1240" y="321"/>
+        <di:waypoint x="1240" y="250"/>
+        <di:waypoint x="1130" y="250"/>
+        <di:waypoint x="1130" y="169"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_m3" bpmnElement="m3">
+        <di:waypoint x="1240" y="589"/>
+        <di:waypoint x="1240" y="775"/>
+        <di:waypoint x="1940" y="775"/>
+        <di:waypoint x="1940" y="215"/>
+        <di:waypoint x="1175" y="215"/>
+        <di:waypoint x="1175" y="169"/>
+      </bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>

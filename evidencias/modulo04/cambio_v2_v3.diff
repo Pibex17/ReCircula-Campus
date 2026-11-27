@@ -1,0 +1,184 @@
+--- prototipo/ReCircula_Campus_Prototipo_v2.html	2026-11-25 20:28:03.597754326 +0000
++++ prototipo/ReCircula_Campus_Prototipo_v3.html	2026-11-25 20:28:03.598540813 +0000
+@@ -3,7 +3,7 @@
+ <head>
+ <meta charset="utf-8">
+ <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+-<title>ReCircula Campus · Prototipo</title>
++<title>ReCircula Campus · Prototipo V3</title>
+ <style>
+ :root{--bg:#f6f7f4;--sf:#fff;--tx:#1b2a22;--mu:#44544c;--ac:#1f6b4a;--at:#fff;--bd:#c3cec7;--er:#a11d2d;--ok:#14663f;--wa:#7a4f00;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+ @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#121a16;--sf:#1b2621;--tx:#eaf2ed;--mu:#b4c2ba;--ac:#5fd29b;--at:#08140d;--bd:#3a4a42;--er:#ff8f9b;--ok:#79e0a9;--wa:#f0c36b}}
+@@ -51,37 +51,48 @@
+   </div>
+ </header>
+ <main>
+-  <p class="mu">Prototipo académico con datos ficticios. Sin pagos. Fecha de hoy: <strong id="hoy"></strong></p>
++  <p class="mu">Prototipo V3 académico con datos ficticios (sin persistencia). Sin pagos. Fecha de la simulación: <strong id="hoy"></strong></p>
+   <nav id="nav" aria-label="Secciones"></nav>
+   <div id="msg" role="status" aria-live="polite"></div>
+   <section id="view" aria-live="off"></section>
+-  <p><button class="sec" id="reset">Reiniciar datos de prueba</button></p>
++  <p id="clock" hidden><label for="simdate">Avanzar fecha de prueba (solo coordinador)</label><input type="date" id="simdate"><button class="sec" data-act="avanzar">Aplicar fecha de prueba</button></p><p><button class="sec" id="reset">Reiniciar datos de prueba</button></p>
+ </main>
+ <script>
+-const D=new Date();
+-const iso=d=>d.toISOString().slice(0,10);
+-const add=n=>{const d=new Date(D);d.setDate(d.getDate()+n);return iso(d)};
+-const hoy=add(0);
+-const diff=(a,b)=>Math.round((new Date(b)-new Date(a))/864e5);
++// Reloj de demostración: fecha local; avanzar no modifica el reloj del dispositivo.
++const localDate=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
++const base=localDate(new Date()); let hoy=base;
++const plus=(d,n)=>{const t=new Date(d+'T00:00:00Z');t.setUTCDate(t.getUTCDate()+n);return t.toISOString().slice(0,10)};
++const add=n=>plus(hoy,n), diff=(a,b)=>Math.round((new Date(b)-new Date(a))/864e5);
+ const isSol=()=>role.startsWith('Solicitante'),usr=()=>role==='Solicitante 2'?'Luis':'Ana';
+ let R,Q,L,nid,role='Solicitante',tab='cat',F={cat:'',ini:'',fin:''},msgT;
++const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
++const log=t=>L.unshift({texto:t,fecha:new Date().toISOString(),fechaSimulada:hoy,responsable:isSol()?usr():role});
++const audit=(tipo,id,anterior,nuevo,texto='')=>L.unshift({tipo,id,anterior,nuevo,texto,fecha:new Date().toISOString(),fechaSimulada:hoy,responsable:isSol()?usr():role});
++const change=(tipo,obj,e,texto='')=>{if(obj.e!==e){audit(tipo,obj.id,obj.e,e,texto);obj.e=e}};
+ function seed(){
++  hoy=base;
+   R=[{id:1,n:'Calculadora científica Casio fx-991',c:'Calculadoras',e:'Disponible'},
+      {id:2,n:'Mouse inalámbrico',c:'Periféricos',e:'Disponible'},
+      {id:3,n:'Kit Arduino Uno',c:'Kits',e:'Disponible'},
+-     {id:4,n:'Teclado USB',c:'Periféricos',e:'Averiado'}];
+-  Q=[{id:1,r:1,ini:add(2),fin:add(4),e:'Aprobada',u:'Ana'}];
++     {id:4,n:'Teclado USB',c:'Periféricos',e:'Averiado',orden:{id:4,e:'Reportada'}}];
++  Q=[{id:1,r:1,ini:add(2),fin:add(4),e:'Aprobada',u:'Ana',creadaEn:1}];
+   L=[]; nid=2; log('Datos de prueba cargados');
+ }
+-const log=t=>L.unshift(new Date().toLocaleTimeString('es-EC')+' · '+role+' · '+t);
+-const rn=id=>R.find(r=>r.id==id);
+-const busy=(rid,a,b)=>Q.some(q=>q.r==rid&&['Aprobada','En préstamo'].includes(q.e)&&q.ini<=b&&a<=q.fin);
+-const maint=(r,a,b)=>r.m&&r.m.ini<=b&&a<=r.m.fin;
++const rn=id=>R.find(r=>r.id==id), qn=id=>Q.find(q=>q.id==id);
++const overlap=(a,b,c,d)=>a<=d&&c<=b;
++const active=rid=>Q.find(q=>q.r===rid&&q.e==='En préstamo');
++const busy=(rid,a,b,exclude)=>Q.some(q=>q.r==rid&&q.id!==exclude&&['Aprobada','En préstamo'].includes(q.e)&&overlap(q.ini,q.fin,a,b));
++const maint=(r,a,b)=>!!r.m&&(overlap(r.m.ini,r.m.fin,a,b)||(r.m.activo&&a<=hoy));
++const bad=r=>['Averiado','En reparación','Retirado'].includes(r.e);
++const unavailable=(r,a,b)=>bad(r)||maint(r,a,b)||(r.e==='En mantenimiento'&&a<=hoy)||(active(r.id)&&active(r.id).fin<hoy);
++const affected=r=>{let n=0;for(const q of Q)if(q.r===r.id&&['Pendiente','Aprobada'].includes(q.e)&&overlap(q.ini,q.fin,r.m.ini,r.m.fin)){change('Solicitud',q,'Requiere reasignación','Mantenimiento');n++}return n};
++function sync(){for(const r of R)if(r.m&&!active(r.id)&&!bad(r)&&r.e==='Disponible'&&hoy>=r.m.ini){r.m.activo=true;change('Recurso',r,'En mantenimiento','Inicio efectivo')}}
++function shiftMaintenance(r,fecha){if(r.m&&r.m.ini<=fecha){const dur=diff(r.m.ini,r.m.fin);r.m.ini=plus(fecha,1);r.m.fin=plus(r.m.ini,dur);log('Mantenimiento reajustado tras devolución #'+r.id);affected(r)}}
+ const cls=e=>({Disponible:'ok',Aprobada:'ok',Devuelta:'ok','En préstamo':'wa',Pendiente:'wa','En mantenimiento':'wa','Requiere reasignación':'wa'}[e]||'er');
+ function say(t,type){const m=document.getElementById('msg');m.className='show '+type;m.textContent=(type==='er'?'Error: ':type==='ok'?'Listo: ':'')+t;m.style.color='var(--'+type+')';m.setAttribute('role',type==='er'?'alert':'status');clearTimeout(msgT);msgT=setTimeout(()=>m.className='',7000)}
+ function tabs(){const t=[['cat','Catálogo'],['sol','Solicitudes'],['rec','Recursos y averías']];if(role==='Coordinador')t.push(['his','Historial']);
+   const n=document.getElementById('nav');n.innerHTML=t.map(x=>`<button data-tab="${x[0]}" ${x[0]===tab?'aria-current="page"':''}>${x[1]}</button>`).join('')}
+-function show(){tabs();const v=document.getElementById('view');v.innerHTML='<div class="spin" role="status" aria-label="Cargando"></div>';
++function show(){sync();document.getElementById('hoy').textContent=hoy;document.getElementById('clock').hidden=role!=='Coordinador';tabs();const v=document.getElementById('view');v.innerHTML='<div class="spin" role="status" aria-label="Cargando"></div>';
+   setTimeout(()=>{v.innerHTML={cat:vCat,sol:vSol,rec:vRec,his:vHis}[tab]()},450)}
+ function vCat(){
+   const lista=R.filter(r=>!F.cat||r.c===F.cat);
+@@ -94,62 +105,75 @@
+   if(!lista.length)return h+'<div class="empty">No hay recursos que coincidan con la búsqueda. Prueba con otra categoría.</div>';
+   return h+lista.map(r=>{
+     const rango=F.ini&&F.fin&&F.fin>=F.ini;
+-    const ocupado=rango&&busy(r.id,F.ini,F.fin), enMant=rango&&maint(r,F.ini,F.fin);
+-    const noDisp=['Averiado','En reparación','En mantenimiento','Retirado'].includes(r.e)||enMant;
+-    const b=noDisp?(enMant&&r.e!=='En mantenimiento'?'En mantenimiento':r.e):ocupado?'Ocupado en esas fechas':'Disponible';
++    const a=rango?F.ini:hoy,bfin=rango?F.fin:hoy;
++    const ocupado=busy(r.id,a,bfin)||(!rango&&!!active(r.id)), enMant=maint(r,a,bfin);
++    const noDisp=unavailable(r,a,bfin);
++    const b=noDisp?(bad(r)?r.e:enMant?'Mantenimiento en esas fechas':r.e==='En mantenimiento'?'En mantenimiento':'Préstamo pendiente de devolución'):ocupado?'Ocupado en esas fechas':'Disponible';
+     const puede=!noDisp&&!ocupado&&isSol();
+     return `<article class="card"><div class="top"><div><strong>${r.n}</strong><div class="mu">${r.c}</div></div><span class="badge ${noDisp||ocupado?'er':'ok'}">${b}</span></div>
+     ${puede?`<details><summary>Solicitar préstamo</summary><div class="row"><div><label for="si${r.id}">Inicio</label><input id="si${r.id}" type="date" value="${F.ini}"></div><div><label for="sf${r.id}">Fin</label><input id="sf${r.id}" type="date" value="${F.fin}"></div></div><div class="acts"><button data-act="solicitar" data-id="${r.id}">Enviar solicitud</button></div></details>`
+     :`<p class="mu">${noDisp?'No se puede solicitar en este momento.':ocupado?'Reservado por otra persona en ese rango.':!isSol()?'Solo el solicitante puede pedir recursos.':''}</p>`}</article>`}).join('')}
+ function vSol(){
+-  const lista=Q.filter(q=>!isSol()||q.u===usr());
++  const lista=Q.filter(q=>!isSol()||q.u===usr()).sort((a,b)=>a.creadaEn-b.creadaEn||a.id-b.id);
+   if(!lista.length)return '<div class="empty">Aún no hay solicitudes. Ve al catálogo y solicita un recurso.</div>';
+   return lista.map(q=>{const r=rn(q.r);const own=role==='Propietario',co=role==='Coordinador';let a='';
+     if(own&&q.e==='Pendiente')a+=`<button data-act="aprobar" data-id="${q.id}">Aprobar</button><details style="flex:1;min-width:220px"><summary>Rechazar</summary><label for="mo${q.id}">Motivo (obligatorio)</label><input id="mo${q.id}"><div class="acts"><button class="sec" data-act="rechazar" data-id="${q.id}">Confirmar rechazo</button></div></details>`;
+     if(own&&q.e==='Aprobada')a+=`<button data-act="entregar" data-id="${q.id}">Registrar entrega</button>`;
+     if((own||co)&&q.e==='En préstamo')a+=`<button data-act="devolver" data-id="${q.id}">Registrar devolución</button>`;
+-    return `<article class="card"><div class="top"><div><strong>${r.n}</strong><div class="mu">Solicitud #${q.id} · ${q.ini} a ${q.fin} · ${q.u}</div>${q.mo?`<div class="mu">Motivo: ${q.mo}</div>`:''}${q.tarde!=null?`<div class="mu">Días de retraso: ${q.tarde}</div>`:''}</div><span class="badge ${cls(q.e)}">${q.e}</span></div><div class="acts">${a}</div></article>`}).join('')}
++    return `<article class="card"><div class="top"><div><strong>${r.n}</strong><div class="mu">Solicitud #${q.id} · ${q.ini} a ${q.fin} · ${q.u}</div>${q.mo?`<div class="mu">Motivo: ${esc(q.mo)}</div>`:''}${q.real?`<div class="mu">Fecha real de devolución: ${q.real}</div>`:""}${q.reoferta?`<div class="mu">Reoferta #${q.reoferta}${q.original?" · Fechas nuevas propuestas; requieren aprobación":""}</div>`:""}${q.tarde!=null?`<div class="mu">Días de retraso: ${q.tarde}</div>`:''}</div><span class="badge ${cls(q.e)}">${q.e}</span></div><div class="acts">${a}</div></article>`}).join('')}
+ function vRec(){
+   return R.map(r=>{const co=role==='Coordinador';let a='';
+-    if(['Disponible','En préstamo'].includes(r.e))a+=`<details><summary>Reportar avería</summary><label for="av${r.id}">Descripción (mínimo 10 caracteres)</label><textarea id="av${r.id}" rows="2"></textarea><div class="acts"><button data-act="averia" data-id="${r.id}">Enviar reporte</button></div></details>`;
+-    if(co&&r.e==='Averiado')a+=`<div class="acts"><button data-act="reparar" data-id="${r.id}">Iniciar reparación</button></div>`;
++    if(!co&&['Disponible','En préstamo'].includes(r.e))a+=`<details><summary>Reportar avería</summary><label for="av${r.id}">Descripción (mínimo 10 caracteres)</label><textarea id="av${r.id}" rows="2"></textarea><div class="acts"><button data-act="averia" data-id="${r.id}">Enviar reporte</button></div></details>`;
++    if(co&&r.e==='Averiado'&&!active(r.id))a+=r.orden?.e==='Reportada'?`<div class="acts"><button data-act="diagnosticar" data-id="${r.id}">Registrar diagnóstico</button></div>`:`<div class="acts"><button data-act="reparar" data-id="${r.id}">Iniciar reparación</button></div>`;
+     if(co&&r.e==='En reparación')a+=`<div class="acts"><button data-act="reparada" data-id="${r.id}">Marcar reparada</button><button class="sec" data-act="noreparable" data-id="${r.id}">Marcar no reparable</button></div>`;
+-    if(co&&['Disponible','En préstamo'].includes(r.e))a+=`<details><summary>Retirar por mantenimiento</summary><div class="row"><div><label for="mi${r.id}">Desde</label><input id="mi${r.id}" type="date"></div><div><label for="mf${r.id}">Hasta</label><input id="mf${r.id}" type="date"></div></div><div class="acts"><button data-act="mant" data-id="${r.id}">Programar retiro</button></div></details>`;
+-    if(co&&r.e==='En mantenimiento')a+=`<div class="acts"><button data-act="fin-mant" data-id="${r.id}">Volver a disponible</button></div>`;
+-    return `<article class="card"><div class="top"><div><strong>${r.n}</strong><div class="mu">${r.c}${r.m?` · Mantenimiento ${r.m.ini} a ${r.m.fin}`:''}${r.d?` · Avería: ${r.d}`:''}</div></div><span class="badge ${cls(r.e)}">${r.e}</span></div>${a}</article>`}).join('')}
+-function vHis(){return L.length?'<div class="card"><h2>Bitácora de transiciones</h2><ul>'+L.slice(0,25).map(x=>`<li>${x}</li>`).join('')+'</ul></div>':'<div class="empty">Sin movimientos todavía.</div>'}
++    if(co&&!r.m&&['Disponible','En préstamo'].includes(r.e))a+=`<details><summary>Retirar por mantenimiento</summary><div class="row"><div><label for="mi${r.id}">Desde</label><input id="mi${r.id}" type="date"></div><div><label for="mf${r.id}">Hasta</label><input id="mf${r.id}" type="date"></div></div><div class="acts"><button data-act="mant" data-id="${r.id}">Programar retiro</button></div></details>`;
++    if(co&&r.e==='En mantenimiento'&&hoy>r.m.fin)a+=`<div class="acts"><button data-act="fin-mant" data-id="${r.id}">Volver a disponible</button></div>`;
++    return `<article class="card"><div class="top"><div><strong>${r.n}</strong><div class="mu">${r.c}${r.orden?` · Orden: ${r.orden.e}`:""}${r.m?` · Mantenimiento ${r.m.activo?"activo":"programado"}: ${r.m.ini} a ${r.m.fin}`:''}${r.d?` · Avería: ${esc(r.d)}`:''}</div></div><span class="badge ${cls(r.e)}">${r.e}</span></div>${a}</article>`}).join('')}
++function vHis(){return L.length?'<div class="card"><h2>Bitácora de transiciones</h2><ul>'+L.map(x=>`<li>${esc(x.fecha)} · ${esc(x.responsable)} · ${x.tipo?`${esc(x.tipo)} #${x.id}: ${esc(x.anterior??"Nuevo")} → ${esc(x.nuevo)} · `:""}${esc(x.texto)}</li>`).join('')+'</ul></div>':'<div class="empty">Sin movimientos todavía.</div>'}
+ const val=id=>document.getElementById(id)?.value.trim()||'';
+ const acciones={
+   filtrar(){const a=val('fi'),b=val('ff');if(a&&b&&b<a){say('La fecha final no puede ser anterior a la inicial.','er');return}F={cat:val('fc'),ini:a,fin:b};show()},
+   limpiar(){F={cat:'',ini:'',fin:''};show()},
+   solicitar(id){const a=val('si'+id),b=val('sf'+id),r=rn(id);
++    if(!isSol())return say('Acción no autorizada.','er');
+     if(!a||!b)return say('Indica fecha de inicio y de fin.','er');
+     if(b<a)return say('La fecha de fin es anterior al inicio.','er');
+     if(a<hoy)return say('No se puede solicitar con una fecha en el pasado.','er');
+-    if(['Averiado','En reparación','En mantenimiento','Retirado'].includes(r.e)||maint(r,a,b))return say('Este recurso no está disponible: está averiado o en mantenimiento.','er');
++    if(unavailable(r,a,b))return say('Este recurso no está disponible en esas fechas.','er');
+     if(busy(id,a,b))return say('Conflicto: ya hay una reserva confirmada que se superpone con esas fechas.','er');
+-    Q.push({id:nid++,r:id,ini:a,fin:b,e:'Pendiente',u:usr()});log('Solicitud creada para '+r.n);say('Solicitud enviada. Queda «Pendiente» hasta que el propietario la apruebe.','ok');tab='sol';show()},
+-  aprobar(id){const q=Q.find(x=>x.id==id),rr=rn(q.r);
+-    if(q.e!=='Pendiente'){say('Transición inválida: solo una solicitud «Pendiente» puede aprobarse (estado actual: '+q.e+').','er');return}
+-    if(['Averiado','En reparación','En mantenimiento','Retirado'].includes(rr.e)){say('No se puede aprobar: el recurso no está disponible ('+rr.e+').','er');return}
+-    if(busy(q.r,q.ini,q.fin)){q.e='Rechazada';q.mo='Conflicto de fechas con una reserva ya confirmada';log('Solicitud #'+id+' rechazada por conflicto');say('No se pudo aprobar: otra solicitud ya confirmó esas fechas. Esta quedó «Rechazada».','er')}
+-    else{q.e='Aprobada';log('Solicitud #'+id+' aprobada');say('Solicitud aprobada. El recurso queda bloqueado en esas fechas.','ok')}show()},
+-  rechazar(id){const m=val('mo'+id);if(!m)return say('El motivo del rechazo es obligatorio.','er');const q=Q.find(x=>x.id==id);if(q.e!=='Pendiente')return say('Solo se rechaza una solicitud «Pendiente».','er');q.e='Rechazada';q.mo=m;log('Solicitud #'+id+' rechazada');say('Solicitud rechazada; las fechas quedan libres.','ok');show()},
+-  entregar(id){const q=Q.find(x=>x.id==id),r=rn(q.r);if(q.e!=='Aprobada')return say('Solo se entrega una solicitud «Aprobada».','er');q.e='En préstamo';r.e='En préstamo';log('Entrega registrada #'+id);say('Entrega registrada.','ok');show()},
+-  devolver(id){const q=Q.find(x=>x.id==id),r=rn(q.r);if(q.e!=='En préstamo')return say('Solo se puede devolver un préstamo en curso.','er');
+-    q.e='Devuelta';q.tarde=Math.max(0,diff(q.fin,hoy));let t;
+-    if(r.e==='En préstamo'){r.e=r.m?'En mantenimiento':'Disponible';t=r.m?'El recurso pasa a mantenimiento programado.':'El recurso vuelve a estar disponible.'}
+-    else t='El recurso sigue «'+r.e+'» y no se vuelve a prestar hasta repararlo.';
+-    log('Devolución #'+id);say('Devolución registrada. '+t,'ok');show()},
+-  averia(id){const d=val('av'+id);if(d.length<10)return say('Describe la avería con al menos 10 caracteres.','er');const r=rn(id);if(!['Disponible','En préstamo'].includes(r.e))return say('Solo se puede reportar avería de un recurso disponible o en préstamo.','er');r.e='Averiado';r.d=d;log('Avería reportada: '+r.n);say('Avería reportada. El recurso ya no se muestra como disponible.','ok');show()},
+-  reparar(id){rn(id).e='En reparación';log('Reparación iniciada');say('Orden de reparación en curso.','ok');show()},
+-  noreparable(id){const r=rn(id);r.e='Retirado';log('No reparable, retirado: '+r.n);say('Recurso retirado definitivamente.','ok');show()},
+-  reparada(id){const r=rn(id);r.e='Disponible';delete r.d;log('Reparada: '+r.n);say('Recurso reparado y disponible.','ok');show()},
+-  mant(id){const a=val('mi'+id),b=val('mf'+id),r=rn(id);if(!a||!b||b<a)return say('Indica un rango de mantenimiento válido.','er');
+-    r.m={ini:a,fin:b};let n=0;Q.forEach(q=>{if(q.r==id&&['Pendiente','Aprobada'].includes(q.e)&&q.ini<=b&&a<=q.fin){q.e='Requiere reasignación';n++}});
+-    if(r.e!=='En préstamo')r.e='En mantenimiento';log('Mantenimiento programado: '+r.n);
+-    say(n?n+' solicitud(es) conservada(s) como «Requiere reasignación».':'Mantenimiento programado.','ok');show()},
+-  'fin-mant'(id){const r=rn(id);if(r.e==='En mantenimiento')r.e='Disponible';delete r.m;let n=0;Q.forEach(q=>{if(q.r==id&&q.e==='Requiere reasignación'){q.e='Pendiente';n++}});log('Fin de mantenimiento: '+r.n);say('Recurso disponible. '+n+' solicitud(es) reofrecida(s).','ok');show()}
++    const q={id:nid++,r:id,ini:a,fin:b,e:'Pendiente',u:usr(),creadaEn:nid-1};Q.push(q);audit('Solicitud',q.id,null,q.e,'Creación');say('Solicitud enviada. Queda «Pendiente» hasta que el propietario la apruebe.','ok');tab='sol';show()},
++  aprobar(id){const q=qn(id),r=rn(q.r);
++    if(role!=='Propietario')return say('Acción no autorizada.','er');
++    if(q.e!=='Pendiente')return say('Transición inválida: solo una solicitud «Pendiente» puede aprobarse.','er');
++    if(bad(r))return say('No se puede aprobar: el recurso no está disponible.','er');
++    if(maint(r,q.ini,q.fin)){change('Solicitud',q,'Requiere reasignación','Mantenimiento incompatible');say('No se pudo aprobar: mantenimiento incompatible. Se conserva la solicitud.','er');show();return}
++    if(q.ini<hoy||unavailable(r,q.ini,q.fin))return say('No se puede aprobar: fechas vencidas o recurso no disponible.','er');
++    if(busy(q.r,q.ini,q.fin,q.id)){q.mo='Conflicto de fechas con una reserva ya confirmada';change('Solicitud',q,'Rechazada',q.mo);say('No se pudo aprobar: otra solicitud ya confirmó esas fechas. Esta quedó «Rechazada».','er')}
++    else{change('Solicitud',q,'Aprobada');say('Solicitud aprobada. El recurso queda bloqueado en esas fechas.','ok')}show()},
++  rechazar(id){if(role!=='Propietario')return say('Acción no autorizada.','er');const m=val('mo'+id),q=qn(id);if(!m)return say('El motivo del rechazo es obligatorio.','er');if(q.e!=='Pendiente')return say('Solo se rechaza una solicitud «Pendiente».','er');q.mo=m;change('Solicitud',q,'Rechazada',m);say('Solicitud rechazada.','ok');show()},
++  entregar(id){const q=qn(id),r=rn(q.r);if(role!=='Propietario')return say('Acción no autorizada.','er');
++    if(q.e!=='Aprobada')return say('Solo se entrega una solicitud «Aprobada».','er');
++    if(r.e!=='Disponible'||active(r.id)||maint(r,hoy,hoy)||maint(r,q.ini,q.fin))return say('No se puede entregar: recurso no disponible.','er');
++    if(hoy<q.ini||hoy>q.fin)return say('La entrega debe ocurrir dentro de las fechas aprobadas. Avanza la fecha de prueba si corresponde.','er');
++    change('Solicitud',q,'En préstamo');change('Recurso',r,'En préstamo');say('Entrega registrada.','ok');show()},
++  devolver(id){const q=qn(id),r=rn(q.r);if(!['Propietario','Coordinador'].includes(role))return say('Acción no autorizada.','er');if(q.e!=='En préstamo')return say('Solo se puede devolver un préstamo en curso.','er');
++    q.real=hoy;q.tarde=Math.max(0,diff(q.fin,q.real));change('Solicitud',q,'Devuelta','Fecha real '+q.real);shiftMaintenance(r,q.real);
++    if(r.e==='En préstamo')change('Recurso',r,'Disponible');sync();say('Devolución registrada. Estado del recurso: '+r.e+'.','ok');show()},
++  averia(id){if(role==='Coordinador')return say('Acción no autorizada.','er');const d=val('av'+id),r=rn(id);if(d.length<10)return say('Describe la avería con al menos 10 caracteres.','er');if(!['Disponible','En préstamo'].includes(r.e))return say('Solo se puede reportar avería de un recurso disponible o en préstamo.','er');r.d=d;r.orden={id:r.id,e:'Reportada'};audit('Orden',r.id,null,'Reportada',d);change('Recurso',r,'Averiado',d);say('Avería reportada.','ok');show()},
++  diagnosticar(id){const r=rn(id);if(role!=='Coordinador'||r.e!=='Averiado'||active(id)||r.orden?.e!=='Reportada')return say('Diagnóstico no permitido.','er');change('Orden',r.orden,'Diagnosticada');say('Diagnóstico registrado.','ok');show()},
++  reparar(id){const r=rn(id);if(role!=='Coordinador'||r.e!=='Averiado'||active(id)||r.orden?.e!=='Diagnosticada')return say('Se requiere diagnóstico y ausencia de préstamo activo.','er');change('Orden',r.orden,'En reparación');change('Recurso',r,'En reparación');say('Orden de reparación en curso.','ok');show()},
++  noreparable(id){const r=rn(id);if(role!=='Coordinador'||r.e!=='En reparación')return say('Transición inválida.','er');change('Orden',r.orden,'No reparable');change('Recurso',r,'Retirado');say('Recurso retirado definitivamente.','ok');show()},
++  reparada(id){const r=rn(id);if(role!=='Coordinador'||r.e!=='En reparación')return say('Transición inválida.','er');change('Orden',r.orden,'Reparada');change('Recurso',r,'Disponible');delete r.d;sync();say('Reparación completada.','ok');show()},
++  mant(id){let a=val('mi'+id),b=val('mf'+id);const r=rn(id);if(role!=='Coordinador'||r.m||!['Disponible','En préstamo'].includes(r.e))return say('No se puede programar mantenimiento.','er');if(!a||!b||b<a||a<hoy)return say('Indica un rango de mantenimiento válido, no pasado.','er');
++    const prest=active(id);let ajuste='';
++    if(prest&&a<=prest.fin){const dur=diff(a,b);a=plus(prest.fin,1);b=plus(a,dur);ajuste=' Fechas ajustadas después de la devolución prevista.'}
++    if(prest&&a<=hoy){const dur=diff(a,b);a=plus(hoy,1);b=plus(a,dur);ajuste=' Fechas ajustadas mientras existe préstamo activo.'}
++    r.m={ini:a,fin:b,activo:false};const n=affected(r);sync();log('Mantenimiento '+a+' a '+b+' · recurso #'+id);say('Mantenimiento '+(r.m.activo?'activo':'programado')+'. '+n+' solicitud(es) conservada(s) como «Requiere reasignación».'+ajuste,'ok');show()},
++  'fin-mant'(id){const r=rn(id);if(role!=='Coordinador'||r.e!=='En mantenimiento'||!r.m||hoy<=r.m.fin)return say('Solo se finaliza después del último día de mantenimiento.','er');
++    delete r.m;change('Recurso',r,'Disponible');let n=0;const cola=Q.filter(q=>q.r===id&&q.e==='Requiere reasignación').sort((a,b)=>a.creadaEn-b.creadaEn||a.id-b.id);
++    for(const q of cola){q.reoferta=++n;if(q.ini<hoy){q.original={ini:q.ini,fin:q.fin};const dur=diff(q.ini,q.fin);q.ini=hoy;q.fin=plus(hoy,dur)}change('Solicitud',q,'Pendiente','Reoferta '+n)}say('Recurso disponible. '+n+' solicitud(es) reofrecida(s) por orden original, sin aprobación automática.','ok');show()},
++  avanzar(){if(role!=='Coordinador')return say('Acción no autorizada.','er');const d=val('simdate');if(!d||d<hoy)return say('Elige una fecha igual o posterior a la actual.','er');hoy=d;sync();say('Fecha de prueba actualizada.','ok');show()}
++
+ };
+ document.addEventListener('click',e=>{
+   const t=e.target.closest('[data-tab]');if(t){tab=t.dataset.tab;show();return}

@@ -1,0 +1,100 @@
+TAP version 13
+# Subtest: US-04 · dos solicitudes superpuestas: solo una queda confirmada
+ok 1 - US-04 · dos solicitudes superpuestas: solo una queda confirmada
+  ---
+  duration_ms: 22.689051
+  type: 'test'
+  ...
+# Subtest: US-04 · rangos contiguos (fin día 10 / inicio día 11) no entran en conflicto
+ok 2 - US-04 · rangos contiguos (fin día 10 / inicio día 11) no entran en conflicto
+  ---
+  duration_ms: 1.099983
+  type: 'test'
+  ...
+# Subtest: US-04 · recurso averiado no se presta
+ok 3 - US-04 · recurso averiado no se presta
+  ---
+  duration_ms: 0.835276
+  type: 'test'
+  ...
+# Subtest: US-04 · fechas inválidas (fin < inicio y pasado) se rechazan
+ok 4 - US-04 · fechas inválidas (fin < inicio y pasado) se rechazan
+  ---
+  duration_ms: 1.250911
+  type: 'test'
+  ...
+# Subtest: US-05 · rechazo exige motivo; con motivo libera las fechas
+ok 5 - US-05 · rechazo exige motivo; con motivo libera las fechas
+  ---
+  duration_ms: 0.95105
+  type: 'test'
+  ...
+# Subtest: US-05 · transición inválida: una solicitud Rechazada no puede pasar a Aprobada
+ok 6 - US-05 · transición inválida: una solicitud Rechazada no puede pasar a Aprobada
+  ---
+  duration_ms: 1.697993
+  type: 'test'
+  ...
+# Subtest: US-06 · la devolución libera disponibilidad
+ok 7 - US-06 · la devolución libera disponibilidad
+  ---
+  duration_ms: 0.886052
+  type: 'test'
+  ...
+# Subtest: US-06 · devolver algo que no está En préstamo se rechaza
+ok 8 - US-06 · devolver algo que no está En préstamo se rechaza
+  ---
+  duration_ms: 0.667313
+  type: 'test'
+  ...
+# Subtest: US-06 · días de retraso al devolver tarde
+ok 9 - US-06 · días de retraso al devolver tarde
+  ---
+  duration_ms: 1.033284
+  type: 'test'
+  ...
+# Subtest: US-07 · avería con menos de 10 caracteres se rechaza; válida bloquea el recurso
+ok 10 - US-07 · avería con menos de 10 caracteres se rechaza; válida bloquea el recurso
+  ---
+  duration_ms: 1.032422
+  type: 'test'
+  ...
+# Subtest: US-07 · avería durante un préstamo NO se pierde al devolver (regresión del error detectado)
+ok 11 - US-07 · avería durante un préstamo NO se pierde al devolver (regresión del error detectado)
+  ---
+  duration_ms: 0.907574
+  type: 'test'
+  ...
+# Subtest: Ciclo de reparación: Averiado → En reparación → Disponible; no reparable → Retirado
+ok 12 - Ciclo de reparación: Averiado → En reparación → Disponible; no reparable → Retirado
+  ---
+  duration_ms: 1.008726
+  type: 'test'
+  ...
+# Subtest: US-12 (cambio) · mantenimiento conserva solicitudes como «Requiere reasignación» y las reofrece
+ok 13 - US-12 (cambio) · mantenimiento conserva solicitudes como «Requiere reasignación» y las reofrece
+  ---
+  duration_ms: 0.962357
+  type: 'test'
+  ...
+# Subtest: US-12 · no se puede solicitar en fechas de mantenimiento programado
+ok 14 - US-12 · no se puede solicitar en fechas de mantenimiento programado
+  ---
+  duration_ms: 0.847675
+  type: 'test'
+  ...
+# Subtest: US-03 · filtro por categoría y vistas renderizan sin error
+ok 15 - US-03 · filtro por categoría y vistas renderizan sin error
+  ---
+  duration_ms: 1.868419
+  type: 'test'
+  ...
+1..15
+# tests 15
+# suites 0
+# pass 15
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 99.274839

@@ -1,0 +1,22 @@
+digraph G {
+graph [rankdir=TB, bgcolor="white", pad="0.26", nodesep="0.30", ranksep="0.50", splines=polyline, fontname="DejaVu Sans", fontsize=19, labelloc=t, label="Nivel 2 · Contenedores | ReCircula Campus\nArquitectura objetivo · V2"];
+node [style="rounded,filled", fontname="DejaVu Sans", margin="0.14,0.10", penwidth=1.1];
+edge [fontname="DejaVu Sans", fontsize=10, color="#546C7E", fontcolor="#233D51", arrowsize=0.7];
+subgraph cluster_sistema { label="ReCircula Campus"; style="rounded,dashed"; labeljust=l; labelloc=b; color="#7896AB"; margin=18;
+spa [fillcolor="#2B729F", color="#52738B", fontcolor="white", shape=box, label=<<FONT POINT-SIZE="11">[Contenedor · HTML / JavaScript]</FONT><BR/><B><FONT POINT-SIZE="15">Aplicación web (SPA)</FONT></B><BR/><BR/><FONT POINT-SIZE="12">Catálogo, solicitudes y gestión por<BR ALIGN="CENTER"/>rol</FONT>>];
+api [fillcolor="#2B729F", color="#52738B", fontcolor="white", shape=box, label=<<FONT POINT-SIZE="11">[Contenedor · Node.js]</FONT><BR/><B><FONT POINT-SIZE="15">API REST</FONT></B><BR/><BR/><FONT POINT-SIZE="12">Autorización, reglas de negocio y<BR ALIGN="CENTER"/>transacciones</FONT>>];
+db [fillcolor="#2B729F", color="#52738B", fontcolor="white", shape=cylinder, label=<<FONT POINT-SIZE="11">[Contenedor de datos · PostgreSQL]</FONT><BR/><B><FONT POINT-SIZE="15">Base de datos</FONT></B><BR/><BR/><FONT POINT-SIZE="12">Recursos, solicitudes, mantenimiento,<BR ALIGN="CENTER"/>órdenes y bitácora</FONT>>];
+{rank=same; spa;} 
+{rank=same; api;} 
+{rank=same; db;} 
+}
+sol [fillcolor="#17466B", color="#52738B", fontcolor="white", shape=box, label=<<FONT POINT-SIZE="11">[Persona]</FONT><BR/><B><FONT POINT-SIZE="15">Solicitante</FONT></B><BR/><BR/><FONT POINT-SIZE="12">Consulta, solicita y recibe<BR ALIGN="CENTER"/>decisiones</FONT>>];
+pro [fillcolor="#17466B", color="#52738B", fontcolor="white", shape=box, label=<<FONT POINT-SIZE="11">[Persona]</FONT><BR/><B><FONT POINT-SIZE="15">Propietario</FONT></B><BR/><BR/><FONT POINT-SIZE="12">Publica, aprueba, entrega y recibe<BR ALIGN="CENTER"/>devoluciones</FONT>>];
+coo [fillcolor="#17466B", color="#52738B", fontcolor="white", shape=box, label=<<FONT POINT-SIZE="11">[Persona]</FONT><BR/><B><FONT POINT-SIZE="15">Coordinador</FONT></B><BR/><BR/><FONT POINT-SIZE="12">Gestiona mantenimiento, excepciones y<BR ALIGN="CENTER"/>reparación</FONT>>];
+{rank=same; sol; pro; coo;} 
+sol -> spa [label="Usa [HTTPS]"];
+pro -> spa [label="Usa [HTTPS]"];
+coo -> spa [label="Usa [HTTPS]"];
+spa -> api [label="Peticiones [JSON/HTTPS]"];
+api -> db [label="Consulta y persiste [SQL]"];
+}

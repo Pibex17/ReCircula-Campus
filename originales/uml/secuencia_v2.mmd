@@ -1,0 +1,35 @@
+sequenceDiagram
+autonumber
+actor S as Solicitante
+actor P as Propietario
+participant W as Web (SPA)
+participant A as API · SolicitudService
+participant V as ValidadorDisponibilidad
+participant B as Base de datos
+S->>W: Elige recurso y fechas
+W->>A: POST /solicitudes (recurso, inicio, fin)
+A->>A: Validar fechas (fin >= inicio, no pasado)
+A->>B: Consultar estado del recurso
+B-->>A: estado = Disponible
+A->>V: haySolape(recurso, inicio, fin)
+V->>B: Buscar reservas confirmadas y mantenimientos en el rango
+B-->>V: ninguna
+V-->>A: false
+A->>B: Crear solicitud (Pendiente) y registrar en bitácora
+A-->>W: 201 Solicitud pendiente
+W-->>S: Confirmación
+P->>W: Aprueba la solicitud
+W->>A: POST /solicitudes/id/aprobar
+A->>B: Iniciar transacción y bloquear recurso
+A->>V: haySolape(recurso, inicio, fin)
+alt Excepción: ya existe una reserva confirmada superpuesta
+  V-->>A: true
+  A->>B: Solicitud = Rechazada (conflicto) y bitácora
+  A-->>W: 409 Conflicto de fechas
+  W-->>P: Error: otra solicitud ya confirmó esas fechas
+else Sin conflicto
+  V-->>A: false
+  A->>B: Solicitud = Aprobada y bitácora
+  A-->>W: 200 Aprobada
+  W-->>P: Confirmación
+end

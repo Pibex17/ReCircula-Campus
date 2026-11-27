@@ -1,0 +1,19 @@
+stateDiagram-v2
+direction TB
+[*] --> Disponible : publicar
+Disponible --> EnPrestamo : registrar entrega [solicitud Aprobada]
+EnPrestamo --> Disponible : registrar devolución
+Disponible --> Averiado : reportar avería
+EnPrestamo --> Averiado : reportar avería
+Averiado --> EnReparacion : iniciar reparación
+EnReparacion --> Disponible : reparada
+EnReparacion --> Retirado : no reparable
+Disponible --> EnMantenimiento : retirar temporalmente
+EnPrestamo --> EnMantenimiento : devolución con mantenimiento programado
+EnMantenimiento --> Disponible : fin de mantenimiento
+Retirado --> [*]
+note right of Averiado
+  La devolución de un recurso Averiado
+  NO lo vuelve Disponible.
+  No se reporta avería desde EnMantenimiento.
+end note

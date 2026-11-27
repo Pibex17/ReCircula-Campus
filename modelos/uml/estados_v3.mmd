@@ -1,0 +1,24 @@
+stateDiagram-v2
+direction LR
+state "En préstamo" as EnPrestamo
+state "En reparación" as EnReparacion
+state "En mantenimiento" as EnMantenimiento
+[*] --> Disponible : publicar
+Disponible --> EnPrestamo : registrar entrega [solicitud aprobada y recurso libre]
+EnPrestamo --> Disponible : registrar devolución [sin avería]
+Disponible --> Averiado : reportar avería
+EnPrestamo --> Averiado : reportar avería
+Averiado --> Averiado : registrar devolución [préstamo activo] / conservar avería
+Averiado --> EnReparacion : iniciar reparación [sin préstamo activo]
+EnReparacion --> Disponible : reparada
+EnReparacion --> Retirado : no reparable
+Disponible --> Disponible : programar mantenimiento futuro / conservar solicitudes
+EnPrestamo --> EnPrestamo : programar mantenimiento [inicio posterior a devolución]
+Disponible --> EnMantenimiento : iniciar mantenimiento [fecha efectiva y sin préstamo activo]
+EnMantenimiento --> Disponible : fin de mantenimiento / reofrecer en orden
+Retirado --> [*]
+note right of EnMantenimiento
+  Iniciar en fecha efectiva y sin préstamo activo.
+  Si la devolución se retrasa, reprogramar.
+  Conservar IDs y reofrecer en orden original.
+end note

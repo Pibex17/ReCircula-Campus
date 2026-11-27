@@ -1,0 +1,48 @@
+sequenceDiagram
+actor S as Solicitante
+actor P as Propietario
+participant W as Web (SPA)
+participant A as API / SolicitudService
+participant V as ValidadorDisponibilidad
+participant B as BD (PostgreSQL)
+S->>W: Elige recurso y fechas
+W->>A: POST /solicitudes
+A->>A: Validar rol y fechas
+A->>B: Consultar estado del recurso
+B-->>A: Estado actual
+A->>V: haySolape(recurso, inicio, fin)
+V->>B: Consultar confirmadas y mantenimiento
+B-->>V: Intervalos
+V-->>A: Resultado
+alt Fechas, estado o intervalo inválidos
+ A-->>W: 422 / 409, sin crear solicitud
+ W-->>S: Mensaje de error
+else Disponible en el intervalo
+ A->>B: Crear Pendiente + bitácora
+ A-->>W: 201 Pendiente
+ W-->>S: Confirmación
+end
+Note over P,B: Segunda fase: aprobación de una solicitud pendiente
+P->>W: Solicita aprobación
+W->>A: POST /solicitudes/{id}/aprobar
+A->>B: BEGIN; bloquear recurso y releer solicitud
+B-->>A: Estado y propietario actuales
+A->>V: clasificarSolape (misma transacción)
+V->>B: Consultar confirmadas y mantenimiento
+B-->>V: Intervalos actualizados
+V-->>A: NINGUNO / RESERVA / MANTENIMIENTO
+alt Rol no autorizado, solicitud no pendiente o recurso averiado, en reparación o retirado
+ A->>B: ROLLBACK; sin nueva aprobación
+ A-->>W: 403 / 409
+else Mantenimiento incompatible (solicitud aún pendiente)
+ A->>B: Requiere reasignación + bitácora; COMMIT
+ A-->>W: 409 Mantenimiento
+else Reserva confirmada superpuesta
+ A->>B: Rechazada + motivo + bitácora; COMMIT
+ A-->>W: 409 Conflicto de fechas
+else Sin conflicto
+ A->>B: Aprobada + bitácora; COMMIT
+ A-->>W: 200 Aprobada
+end
+W-->>P: Resultado de aprobación
+Note over A,B: Diseño objetivo; el HTML V2 no ejecuta transacciones SQL.

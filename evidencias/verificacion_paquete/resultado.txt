@@ -1,0 +1,2 @@
+Node: v22.16.0
+Código salida regresión V2: 1 (esperado 1)
