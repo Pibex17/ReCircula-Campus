@@ -239,3 +239,23 @@ DEVOPS_ESTADO.md            Estado detallado de las fases DevOps
 ## Repositorio
 
 [https://github.com/Pibex17/ReCircula-Campus](https://github.com/Pibex17/ReCircula-Campus)
+
+## Despliegue local reproducible
+
+Entorno de pruebas y verificación que corre en la máquina local, sin necesidad de Google Cloud ni Firebase. Los pasos son:
+
+1. **Construir:** `node scripts/build_local.cjs` — genera `dist/index.html` y `dist/VERSION.txt` con el commit y SHA256.
+2. **Servir:** `node scripts/serve_local.cjs` — sirve `dist/` en `http://localhost:8080` (personalizable con `PORT`).
+3. **Verificar:** `node scripts/verificar_local.cjs` — ejecuta peticiones HTTP, compara SHA256 y guarda `logs/verificacion_local.txt`.
+
+Ver documentación completa en `docs/entrega/DESPLIEGUE_LOCAL.md`.
+
+## Limitaciones
+
+- No hay backend, API ni base de datos implementados.
+- La persistencia es en memoria y se pierde al recargar.
+- La concurrencia real no está probada.
+- La autenticación y autorización son simuladas en el navegador.
+- Firebase Hosting está preparado, pero no desplegado.
+- La accesibilidad se evaluó solo con comprobaciones automatizadas.
+- Los workflows de GitHub Actions no se han ejecutado en el repositorio remoto.
