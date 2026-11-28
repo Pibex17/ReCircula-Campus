@@ -153,7 +153,7 @@ const acciones={
   rechazar(id){if(role!=='Propietario')return say('Acción no autorizada.','er');const m=val('mo'+id),q=qn(id);if(!m)return say('El motivo del rechazo es obligatorio.','er');if(q.e!=='Pendiente')return say('Solo se rechaza una solicitud «Pendiente».','er');q.mo=m;change('Solicitud',q,'Rechazada',m);say('Solicitud rechazada.','ok');show()},
   entregar(id){const q=qn(id),r=rn(q.r);if(role!=='Propietario')return say('Acción no autorizada.','er');
     if(q.e!=='Aprobada')return say('Solo se entrega una solicitud «Aprobada».','er');
-    if(r.e!=='Disponible'||active(r.id)||maint(r,hoy,hoy)||maint(r,q.ini,q.fin))return say('No se puede entregar: recurso no disponible.','er');
+    if(active(r.id)||maint(r,hoy,hoy)||maint(r,q.ini,q.fin))return say('No se puede entregar: recurso no disponible.','er');
     if(hoy<q.ini||hoy>q.fin)return say('La entrega debe ocurrir dentro de las fechas aprobadas. Avanza la fecha de prueba si corresponde.','er');
     change('Solicitud',q,'En préstamo');change('Recurso',r,'En préstamo');say('Entrega registrada.','ok');show()},
   devolver(id){const q=qn(id),r=rn(q.r);if(!['Propietario','Coordinador'].includes(role))return say('Acción no autorizada.','er');if(q.e!=='En préstamo')return say('Solo se puede devolver un préstamo en curso.','er');
