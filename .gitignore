@@ -7,6 +7,7 @@ node_modules/
 Thumbs.db
 dist/
 logs/
+docs/entrega/.build/
 .env
 *.pem
 *.key

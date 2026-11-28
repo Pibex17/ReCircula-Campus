@@ -191,9 +191,9 @@ La configuración real de Google Cloud sigue pendiente: Project ID, cuenta de se
 - No se ha ejecutado `firebase deploy`.
 - No se han creado recursos en Google Cloud.
 - No hay Project ID configurado.
-- No hay ejecuciones remotas de GitHub Actions verificadas; los resultados documentados son locales.
+- El CI se ejecutó 4 veces en GitHub Actions sobre pull requests (#11, #12 y #13); ninguna ejecución se hizo sobre `main`.
 - La documentación de la Fase 5 está en `docs/entrega/`.
-- No se ha realizado commit ni push de estos cambios.
+- El despliegue local reproducible está en la rama `feature/despliegue-local`; la documentación final se prepara en `docs/informe-final`, sin push a `main`.
 - El repositorio remoto está en `https://github.com/Pibex17/ReCircula-Campus`.
 - El enlace al prototipo publicado se omitirá hasta que exista una URL real y verificada.
 
@@ -203,6 +203,14 @@ La configuración real de Google Cloud sigue pendiente: Project ID, cuenta de se
 - [Matriz de evidencias](docs/entrega/MATRIZ_EVIDENCIAS.md)
 - [Guion de exposición](docs/entrega/GUION_EXPOSICION.md)
 - [PDF del informe](docs/entrega/ReCircula_Campus_Informe_DevOps.pdf)
+
+### Regenerar el PDF del informe
+
+```bash
+node scripts/build_informe_pdf.cjs
+```
+
+Requiere Chrome o Edge instalado (no hay `package.json` ni dependencias). El script convierte `docs/entrega/INFORME_DEVOPS.md` a HTML e **incrusta las capturas como datos base64**, de modo que las rutas relativas `../../artifacts/...` ya no dependen del directorio de trabajo ni de un `--resource-path` del conversor, que era la causa de que las imágenes aparecieran rotas en el PDF.
 
 ## Estructura relevante
 
