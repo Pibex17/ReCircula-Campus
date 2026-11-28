@@ -67,6 +67,8 @@ No se usa `package.json`, lockfile, `npm ci` ni `npm install`: las pruebas se ej
 
 `ci.yml` se dispara con `push` y `pull_request` **solo hacia `main`**, además de `workflow_dispatch`. Durante la práctica, el PR #12 se abrió con base `feature/devops-ci` y **no ejecutó CI**; al cambiar la base a `main` y reabrirlo, el workflow corrió. El hallazgo quedó documentado: un PR cuya base no sea `main` no valida el pipeline.
 
+**Disparadores de los workflows de despliegue** (verificado leyendo el `on:` de cada archivo): `deploy-firebase.yml` se dispara con `push` a `main` **y también manualmente** (`workflow_dispatch`); `deploy-pages.yml` es **solo manual** (`workflow_dispatch`), se conserva como referencia histórica y **no debe usarse**. Esta precisión responde a una observación de la revisión entre pares.
+
 ### 3.2 Los nueve pasos de `ci.yml`
 
 | # | Paso | Qué comprobó |
@@ -201,9 +203,16 @@ El detalle está en `docs/entrega/DESPLIEGUE_LOCAL.md`. Las evidencias quedaron 
 
 Además, el prototipo es idéntico en `50d4fd2` y `ced66cc`: el `git diff` de ese archivo entre ambos commits está vacío.
 
-### 6.3 Registros y primer intento fallido
+### 6.3 Registros y primeras verificaciones locales
 
 `verificacion_local.txt` documenta dos intentos: el **primero terminó en FAIL** y su causa **no quedó registrada**. El segundo intento fue **OK**: `GET /` → 200 (el cuerpo contiene "ReCircula"), `GET /ruta-inexistente` → 404 y SHA256 coincidente. `serve_local.log` conserva las peticiones con marca de tiempo.
+
+A partir de la actualización de `scripts/verificar_local.cjs`, la verificación ahora compara también:
+
+* el SHA256 del **cuerpo HTTP recibido** (bytes) contra el de `dist/index.html`;
+* el SHA256 del cuerpo **normalizado a LF** (`\r\n` → `\n`) contra la referencia `2320630bbc84fcc668492450125d4aab2973c77a94d593be3a995abc5acb83b0`.
+
+Ambas comparaciones confirmaron coincidencia, completando la validación del cuerpo servido.
 
 ### 6.4 Recuperación
 
@@ -211,7 +220,7 @@ El procedimiento es `git revert` del commit problemático, reconstrucción con `
 
 ### 6.5 Firebase Hosting: preparado, no ejecutado
 
-`firebase.json` declara `public: "dist"`. El workflow `deploy-firebase.yml` autentica con OIDC (`google-github-actions/auth@v3`, sin claves JSON), instala Firebase CLI 15.37.0 y ejecutaría `firebase deploy --only hosting`. **No se ejecutó**: no hay Project ID, APIs habilitadas, cuenta de servicio, pool WIF ni sitio creado. Los nombres previstos son la variable `FIREBASE_PROJECT_ID` y los secretos `GCP_WORKLOAD_IDENTITY_PROVIDER` y `GCP_SERVICE_ACCOUNT` (solo nombres; sin valores). Tampoco existe URL pública.
+`firebase.json` declara `public: "dist"`. El workflow `deploy-firebase.yml` autentica con OIDC (`google-github-actions/auth@v3`, sin claves JSON), instala Firebase CLI 15.37.0 y ejecutaría `firebase deploy --only hosting`. Se dispara con `push` a `main` y con `workflow_dispatch` (ver 3.1); por eso no se fusiona a `main` mientras falten los secretos. `deploy-pages.yml` es solo manual y se conserva como referencia histórica: no debe usarse. **No se ejecutó** ningún despliegue: no hay Project ID, APIs habilitadas, cuenta de servicio, pool WIF ni sitio creado. Los nombres previstos son la variable `FIREBASE_PROJECT_ID` y los secretos `GCP_WORKLOAD_IDENTITY_PROVIDER` y `GCP_SERVICE_ACCOUNT` (solo nombres; sin valores). Tampoco existe URL pública.
 
 ## 7. Estrategia de ramas
 
@@ -229,26 +238,33 @@ El procedimiento es `git revert` del commit problemático, reconstrucción con `
 | Historia / regla | Criterio | Prueba | Evidencia |
 |---|---|---|---|
 | RN-05: no entregar un recurso averiado | La entrega se bloquea si el recurso no está disponible | P18 y R01 | `6511cbc` → run 2 rojo; `04c0225` → run 3 verde |
+| RN-05 (criterio registrado por el revisor) | Una avería posterior a la aprobación impide la entrega y el recurso permanece Averiado | R01 V3, R01 V2 y P18 | [run 1](https://github.com/Pibex17/ReCircula-Campus/actions/runs/46086242297), [run 2](https://github.com/Pibex17/ReCircula-Campus/actions/runs/46088647642) y [run 3](https://github.com/Pibex17/ReCircula-Campus/actions/runs/46089813291); [revisión PR #11](https://github.com/Pibex17/ReCircula-Campus/pull/11#pullrequestreview-6095017928) y [PR #12](https://github.com/Pibex17/ReCircula-Campus/pull/12#pullrequestreview-6095121106) |
 | B03: conflicto de fechas | El sistema rechaza fechas solapadas | B03 | `artifacts/browser-tests/functional/05_conflicto.png` |
 | B04 / P26: mantenimiento y reoferta | No entregar fuera del periodo ni con dos préstamos activos; reofertar solicitudes afectadas | B04, P26 | `artifacts/browser-tests/functional/06_mantenimiento_programado.png` |
-| Historias de usuario del backlog | Por confirmar | Por confirmar | Por confirmar |
+| Historia de usuario vinculada a RN-05 | Por confirmar | Por confirmar | Por confirmar |
 
 ## 9. Revisión entre pares, aportes y limitaciones
 
 ### 9.1 Revisión entre pares
 
-**Pendiente.** No hay enlaces registrados a comentarios de revisión de otro integrante en los PR #11, #12 y #13. La regla del equipo exige CI verde y revisión antes de fusionar; la evidencia documental de esa revisión debe añadirse cuando exista.
+La revisión fue realizada por **Jorge Luis Castro Zambrano** (usuario GitHub `Jorge10001`, Collaborator) el **2026-11-27**, con decisión **"Cambios solicitados"** en los PR #11 y #12. Una decisión de ese tipo evidencia una revisión real: no fue una aprobación automática. Las observaciones sobre documentación quedaron atendidas en `docs/informe-final` (commit `3afba35`).
+
+| PR | Revisor y fecha | Decisión | Enlace | Observaciones principales | Respuesta / estado |
+|---|---|---|---|---|---|
+| #11 | Jorge Luis Castro Zambrano (`Jorge10001`), 2026-11-27 | Cambios solicitados | [review #11](https://github.com/Pibex17/ReCircula-Campus/pull/11#pullrequestreview-6095017928) | CI en verde y `tap-logs` disponible (R01 V2 falla como se espera, R01 V3 pasa); sin secretos en los archivos revisados; `deploy-firebase.yml` corre con push a `main` y con `workflow_dispatch`; `deploy-pages.yml` aún permite inicio manual pese a describirse como desactivado; README, matriz y `EVIDENCIAS_ACTIONS.md` debían actualizarse con el run del PR #11; historia de usuario y vínculo con P18 por confirmar. Registró la trazabilidad: avería posterior a la aprobación → recurso Averiado → R01 V3/R01 V2 → run `46086242297`. | Documentación actualizada en `docs/informe-final` (`3afba35`); disparadores precisados en 3.1 y 6.5; historia de usuario sigue **por confirmar** |
+| #12 | Jorge Luis Castro Zambrano (`Jorge10001`), 2026-11-27 | Cambios solicitados | [review #12](https://github.com/Pibex17/ReCircula-Campus/pull/12#pullrequestreview-6095121106) | Verificó el cambio mínimo en `entregar(id)` del commit rojo `6511cbc`; el run rojo falla en P18 (29 pass, 1 fail); el revert `04c0225` restaura `r.e!=='Disponible'`; tras el revert, P01–P30 30/30 y R01 V3 1/1; sin secretos; commit final verde. Observó que el PR incluye cambios heredados del PR #11 con observaciones pendientes. | Ciclo rojo→verde documentado (sección 4); observaciones del #11 atendidas en `docs/informe-final` |
+| #13 y `docs/informe-final` | Jorge Luis Castro Zambrano (`Jorge10001`), 2026-11-27 | Cambios solicitados | [review #13](https://github.com/Pibex17/ReCircula-Campus/pull/13) | README y EVIDENCIAS desactualizados, B02/B03 no demostrados por logs HTTP, verificación sin hash de cuerpo, servidor a loopback, VERSION.txt dentro de dist/, fecha 28 vs 27. Estado: corregido en `feature/despliegue-local` (commit `0411918`). **Pendiente**: B02/B03 sobre el entorno servido sin capturas manuales. | **Pendiente** |
 
 ### 9.2 Aportes individuales
 
-La distribución siguiente es una **propuesta por confirmar**; no se atribuye como hecho sin evidencia documental.
+Jorge Luis Castro Zambrano figura como **revisor confirmado** de los PR #11 y #12. El resto de la distribución sigue siendo una **propuesta por confirmar**; no se atribuye como hecho sin evidencia documental.
 
-| Integrante | Responsabilidad propuesta |
+| Integrante | Responsabilidad / estado |
 |---|---|
-| Nilo Aragundi Martínez | Coordinación del CI, workflows y verificación local |
-| Jorge Castro Zambrano | Suites de dominio V2/V3 y escenario R01 |
-| Matthew Lago Santana | Pruebas de navegador B01–B06 y accesibilidad |
-| Brithany Macias Toala | Documentación, README, matriz de evidencias y PDF |
+| Nilo Aragundi Martínez | Coordinación del CI, workflows y verificación local (propuesta por confirmar) |
+| Jorge Castro Zambrano | Revisión entre pares de los PR #11 y #12 (**confirmado**); suites V2/V3 y escenario R01 (propuesta por confirmar) |
+| Matthew Lago Santana | Pruebas de navegador B01–B06 y accesibilidad (propuesta por confirmar) |
+| Brithany Macias Toala | Documentación, README, matriz de evidencias y PDF (propuesta por confirmar) |
 
 ### 9.3 Limitaciones
 

@@ -15,6 +15,7 @@
 | Pruebas de navegador | Recorrido funcional B01–B06 | `artifacts/browser-tests/functional/` |
 | Accesibilidad | 46 PASS, 3 WARN, 0 FAIL, con limitaciones declaradas | `artifacts/browser-tests/accessibility/` |
 | Documentación | Informe, matriz, guion y texto Moodle | `docs/entrega/` |
+| Revisión entre pares | Revisión real con "Cambios solicitados" en los PR #11, #12 y #13 | [review #11](https://github.com/Pibex17/ReCircula-Campus/pull/11#pullrequestreview-6095017928), [review #12](https://github.com/Pibex17/ReCircula-Campus/pull/12#pullrequestreview-6095121106), [review #13](https://github.com/Pibex17/ReCircula-Campus/pull/13#pullrequestreview-6095121106) |
 
 ## 2. Cifras verificables
 
@@ -25,13 +26,14 @@
 - **Navegador:** 6/6 PASS; 0 errores JavaScript y 0 de consola.
 - **Accesibilidad:** PASS=46, WARN=3, FAIL=0 (contraste de bordes 1.62:1 y 1.66:1; foco vuelve a `BODY`).
 - **Despliegue local:** `GET /` 200, `GET /ruta-inexistente` 404, SHA256 coincidente.
-- **PDF:** 5 páginas, 0.32 MB.
+- **PDF:** 6 páginas, 0.36 MB.
 
 ## 3. Qué no se integra todavía
 
 - Firebase Hosting no se desplegó: sin Project ID, sin recursos de Google Cloud, sin URL pública.
 - No hay auditoría WCAG 2.1 AA completa ni pruebas con participantes.
-- La revisión entre pares y los aportes individuales están pendientes de enlaces verificables.
+- Los aportes individuales distintos de la revisión entre pares siguen como propuesta por confirmar.
+- La revisión del PR #13 y de `docs/informe-final` está pendiente.
 - El workflow de navegador no se ejecutó en GitHub Actions.
 
 ## 4. Cómo citarlo en el informe integrador
@@ -46,4 +48,7 @@
 - Run de despliegue local: https://github.com/Pibex17/ReCircula-Campus/actions/runs/46092977153
 - Informe: `docs/entrega/INFORME_DEVOPS.md`
 - Matriz: `docs/entrega/MATRIZ_EVIDENCIAS.md`
+- Revisión PR #11: https://github.com/Pibex17/ReCircula-Campus/pull/11#pullrequestreview-6095017928
+- Revisión PR #12: https://github.com/Pibex17/ReCircula-Campus/pull/12#pullrequestreview-6095121106
+- Revisión PR #13: https://github.com/Pibex17/ReCircula-Campus/pull/13#pullrequestreview-6095121106
 - Demostración: **[PENDIENTE: enlace del video]**

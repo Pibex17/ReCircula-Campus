@@ -60,4 +60,4 @@ La última ejecución **debe fallar**: es el fallo esperado de R01 contra V2. No
 | El puerto 8080 está ocupado | Usar `PORT=9876 node scripts/serve_local.cjs` y abrir `http://localhost:9876`. |
 | El navegador no abre | Mostrar las capturas de `artifacts/browser-tests/` y los `resultado.txt`. |
 | Preguntan por la URL pública | Responder: «No existe; Firebase Hosting está preparado, pero no se desplegó». |
-| Preguntan por la revisión entre pares | Responder que está pendiente de registrar los enlaces a comentarios en los PR. |
+| Preguntan por la revisión entre pares | Responder: Jorge Luis Castro Zambrano revisó los PR #11 y #12 con «Cambios solicitados»; las observaciones se atendieron en `docs/informe-final`. Falta la revisión del PR #13. |

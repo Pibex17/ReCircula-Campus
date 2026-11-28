@@ -15,7 +15,7 @@
 | Informe editable | https://github.com/Pibex17/ReCircula-Campus/blob/docs/informe-final/docs/entrega/INFORME_DEVOPS.md |
 | Matriz de evidencias editable | https://github.com/Pibex17/ReCircula-Campus/blob/docs/informe-final/docs/entrega/MATRIZ_EVIDENCIAS.md |
 | Guía de despliegue local | https://github.com/Pibex17/ReCircula-Campus/blob/docs/informe-final/docs/entrega/DESPLIEGUE_LOCAL.md |
-| PDF del informe | `docs/entrega/ReCircula_Campus_Informe_DevOps.pdf` (5 páginas, 0.32 MB) |
+| PDF del informe | `docs/entrega/ReCircula_Campus_Informe_DevOps.pdf` (6 páginas, 0.36 MB) |
 | Demostración en video | **[PENDIENTE: pegar aquí el enlace de la demo]** |
 
 > **Nota:** `main` todavía no contiene `.github/workflows/` ni `docs/entrega/` (confirmado con `git ls-tree origin/main`). Por eso los enlaces apuntan a la rama `docs/informe-final`. Cuando se fusionen los PR, sustituir `docs/informe-final` por `main`. Los enlaces de runs y PR son permanentes.
@@ -42,6 +42,17 @@ La práctica implementa:
 | 4 | #13 (`feature/despliegue-local` → `main`) | `ced66cc` | success (9 s) | https://github.com/Pibex17/ReCircula-Campus/actions/runs/46092977153 |
 
 Pull requests: [#11](https://github.com/Pibex17/ReCircula-Campus/pull/11), [#12](https://github.com/Pibex17/ReCircula-Campus/pull/12) y [#13](https://github.com/Pibex17/ReCircula-Campus/pull/13). Las cuatro ejecuciones se hicieron en pull requests; **ninguna se ejecutó sobre `main`**.
+
+### 3.1 Revisión entre pares
+
+| PR | Revisor | Fecha | Decisión | Enlace |
+|---|---|---|---|---|
+| #11 | Jorge Luis Castro Zambrano (`Jorge10001`, Collaborator) | 2026-11-27 | Cambios solicitados | https://github.com/Pibex17/ReCircula-Campus/pull/11#pullrequestreview-6095017928 |
+| #12 | Jorge Luis Castro Zambrano (`Jorge10001`, Collaborator) | 2026-11-27 | Cambios solicitados | https://github.com/Pibex17/ReCircula-Campus/pull/12#pullrequestreview-6095121106 |
+| #13 | Jorge Luis Castro Zambrano (`Jorge10001`, Collaborator) | Cambios solicitados | https://github.com/Pibex17/ReCircula-Campus/pull/13#pullrequestreview-6095121106 | (revisión del PR #13 aún pendiente de registrarse formalmente) |
+| #13 y `docs/informe-final` | Pendiente | — | — | Pendiente |
+
+Las observaciones sobre documentación y disparadores de workflows quedaron atendidas en `docs/informe-final` (commit `3afba35`). La historia de usuario vinculada a RN-05 sigue **por confirmar**.
 
 En el run 1, el artefacto `tap-logs` reunió 24 archivos (360 176 bytes). En el run 2, P18 esperaba `/no disponible/` y recibió `'Listo: Entrega registrada.'`; por `set -o pipefail` no corrieron los pasos posteriores, pero el artefacto se subió por `if: always()`.
 

@@ -39,7 +39,7 @@
 | E17 | Documentación de estado | Estado consolidado de fases 2–4 | `DEVOPS_ESTADO.md` | Documento revisado y vigente | Documentado |
 | E18 | README del proyecto | Descripción, ejecución, pruebas, CI/CD y estado real | `README.md` | Estado actualizado con las 4 ejecuciones y el despliegue local | Documentado |
 | E19 | Informe académico | Introducción, arquitectura, pipeline, rojo→verde, pruebas, despliegue, ramas y trazabilidad | `docs/entrega/INFORME_DEVOPS.md` | Documento fuente del PDF | Documentado |
-| E20 | PDF de entrega | Generado desde el informe con Chrome headless | `docs/entrega/ReCircula_Campus_Informe_DevOps.pdf`, `scripts/build_informe_pdf.cjs` | PDF de **5 páginas, 0.32 MB**; capturas incrustadas como base64 y verificadas por rasterizado | Verificado |
+| E20 | PDF de entrega | Generado desde el informe con Chrome headless | `docs/entrega/ReCircula_Campus_Informe_DevOps.pdf`, `scripts/build_informe_pdf.cjs` | PDF de **6 páginas, 0.36 MB**; capturas incrustadas como base64 y verificadas por rasterizado | Verificado |
 | E21 | Matriz de evidencias | Relación requisito–implementación–evidencia | `docs/entrega/MATRIZ_EVIDENCIAS.md` | Este documento | Documentado |
 | E22 | Guion de exposición | Demostración de 3–5 minutos | `docs/entrega/GUION_EXPOSICION.md` | Guion con tiempos, pantallas y comandos | Documentado |
 | E23 | URL pública de Firebase | Sitio publicado y verificado | — | No existe URL verificada | Pendiente |
@@ -53,7 +53,7 @@
 | E31 | Sin push a `main` ni despliegue | Push autorizado solo a ramas `feature/*`, `fix/*` y `docs/*` | — | `git log` y `git status`: sin push a `main`; sin `firebase deploy`; `docs/informe-final` se publica solo con autorización expresa | Respetado |
 | E32 | Ciclo rojo→verde en Actions | Regresión en V3 detectada por P18 y corregida con `git revert` | `prototipo/ReCircula_Campus_Prototipo_v3.html` | Run 2 `6511cbc` failure (P18, 29/30) → run 3 `04c0225` success (+1 −1 en el prototipo) | Verificado en Actions |
 | E33 | Entorno local reproducible | `build_local.cjs`, `serve_local.cjs`, `verificar_local.cjs` y documentación | `scripts/`, `docs/entrega/DESPLIEGUE_LOCAL.md` | Commit `ced66cc`; `GET /` 200, `GET /ruta-inexistente` 404, SHA256 coincidente; primer intento FAIL con causa no registrada | Verificado localmente |
-| E34 | Revisión entre pares | Revisión de otro integrante en los PR | — | Sin enlaces a comentarios de revisión en PR #11, #12 ni #13 | Pendiente |
+| E34 | Revisión entre pares | Revisión de otro integrante en los PR | — | [PR #11 · review 6095017928](https://github.com/Pibex17/ReCircula-Campus/pull/11#pullrequestreview-6095017928) y [PR #12 · review 6095121106](https://github.com/Pibex17/ReCircula-Campus/pull/12#pullrequestreview-6095121106): Jorge Luis Castro Zambrano (`Jorge10001`), 2026-11-27, "Cambios solicitados"; observaciones de documentación atendidas en `docs/informe-final` | Revisión realizada en #11 y #12; #13 y `docs/informe-final` pendientes |
 
 ## Evidencias principales por carpeta
 
@@ -78,7 +78,7 @@
 ## Pendientes para la entrega
 
 1. Confirmar la distribución propuesta de contribuciones individuales con el equipo.
-2. Añadir los enlaces a la revisión entre pares en los PR #11, #12 y #13.
+2. Registrar la revisión del PR #13 y de `docs/informe-final` (los PR #11 y #12 ya tienen revisión con "Cambios solicitados").
 3. Configurar Google Cloud y GitHub si se autoriza el despliegue en Firebase.
 4. Ejecutar el workflow de navegador en GitHub Actions.
 5. Corregir o justificar las advertencias de contraste y foco.
