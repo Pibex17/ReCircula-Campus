@@ -244,9 +244,9 @@ DEVOPS_ESTADO.md            Estado detallado de las fases DevOps
 
 Entorno de pruebas y verificación que corre en la máquina local, sin necesidad de Google Cloud ni Firebase. Los pasos son:
 
-1. **Construir:** `node scripts/build_local.cjs` — genera `dist/index.html` y `dist/VERSION.txt` con el commit y SHA256.
-2. **Servir:** `node scripts/serve_local.cjs` — sirve `dist/` en `http://localhost:8080` (personalizable con `PORT`).
-3. **Verificar:** `node scripts/verificar_local.cjs` — ejecuta peticiones HTTP, compara SHA256 y guarda `logs/verificacion_local.txt`.
+1. **Construir:** `node scripts/build_local.cjs` — genera `dist/` con **solo** `index.html` y escribe `evidencias/despliegue_local/VERSION.txt` con el commit y los SHA256.
+2. **Servir:** `node scripts/serve_local.cjs` — sirve `dist/` en `http://127.0.0.1:8080`, solo loopback (personalizable con `PORT`).
+3. **Verificar:** `node scripts/verificar_local.cjs` — compara el SHA256 del cuerpo HTTP con `dist/index.html` y el hash LF con la referencia, y guarda `logs/verificacion_local.txt`.
 
 Ver documentación completa en `docs/entrega/DESPLIEGUE_LOCAL.md`.
 

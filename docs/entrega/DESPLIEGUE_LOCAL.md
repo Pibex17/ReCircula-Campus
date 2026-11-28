@@ -1,6 +1,6 @@
 # Despliegue Local Reproducible
 
-> **Advertencia:** Este entorno funciona totalmente en local. **No** requiere Google Cloud, Firebase, ni despliegue en red alguna. Todos los resultados que se muestran son reproducibles sobre la máquina que los ejecuta.
+> **Advertencia:** este entorno funciona totalmente en local. **No** requiere Google Cloud, Firebase ni despliegue en red alguna. Todos los resultados son reproducibles en la máquina que los ejecuta.
 
 ## Requisitos
 
@@ -15,113 +15,107 @@
 git clone https://github.com/Pibex17/ReCircula-Campus.git
 cd ReCircula-Campus
 
-# 2. Crear y cambiar a la rama de trabajo
-git checkout -b feature/despliegue-local origin/feature/devops-ci
+# 2. Cambiar a la rama de trabajo
+git checkout feature/despliegue-local
 
-# 3. Instalar los scripts (ya incluidos en el repositorio)
-#    No se requiere npm install ni package.json; los scripts son .cjs puros.
-
-# 4. Construir la versión estática
+# 3. Construir la versión estática
 node scripts/build_local.cjs
-#   - Si todo ok, sale con código 0 y crea dist/ con index.html + VERSION.txt
-#   - Si falla una verificación, sale con código 1 y no deja la app en un estado inconsistente.
+#   - Crea dist/ con SOLO index.html (igual que el job build de deploy-firebase.yml).
+#   - Escribe VERSION.txt en evidencias/despliegue_local/, fuera de dist/.
+#   - Sale con código 0 si todo está bien; con 1 si falla una verificación.
 
-# 5. Servir en localhost
+# 4. Servir en 127.0.0.1 (solo loopback)
 node scripts/serve_local.cjs
-#   - El servidor quedará escuchando en http://localhost:8080
-#   - El puerto se puede cambiar con la variable de entorno: PORT=9876 node scripts/serve_local.cjs
-#   - Los logs de cada petición se guardan en logs/serve_local.log
+#   - Escucha únicamente en http://127.0.0.1:8080
+#   - Puerto alternativo: PORT=9876 node scripts/serve_local.cjs
+#   - Cada petición se registra en logs/serve_local.log
 
-# 6. Verificar el entorno local
+# 5. Verificar el entorno local
 node scripts/verificar_local.cjs
-#   - Este script levanta el servidor, hace peticiones de prueba y apaga el servidor.
-#   - Sale con código 0 si todo es correcto, y con código 1 si hay algún fallo.
-#   - El resultado se guarda en logs/verificacion_local.txt
+#   - Levanta el servidor, hace GET / y GET /ruta-inexistente, y apaga el servidor.
+#   - Compara el SHA256 del CUERPO HTTP con dist/index.html.
+#   - Compara el SHA256 del cuerpo normalizado a LF con la referencia 2320630b…c83b0.
+#   - Sale con código 0 si todo coincide; con 1 si falla cualquier comparación.
 
-# 7. Probar el recorrido manual en el navegador
-#   Abrir http://localhost:8080 y, sin cerrar el servidor:
-#   (a) Recorrido B02: crear solicitud → aprobar → entregar → devolver.
-#   (b) Caso de error B03: intentar solicitar con fechas en conflicto.
+# 6. Probar el recorrido manual en el navegador
+#   Abrir http://127.0.0.1:8080 y, sin cerrar el servidor:
+#   (a) B02: crear solicitud → aprobar → entregar → devolver.
+#   (b) B03: intentar solicitar con fechas en conflicto.
 
-# 8. Detener el servidor (se detiene automáticamente después de 5 min, o presiona Ctrl+C).
+# 7. Detener el servidor (Ctrl+C o esperar el cierre automático a los 5 min)
 ```
 
-## Comandos de build / serve / verificar (recopilados)
+## Comandos de build / serve / verificar
 
 | Comando | Qué hace | Salida esperada |
 |---|---|---|
-| `node scripts/build_local.cjs` | Construye `dist/` copiando `prototipo/ReCircula_Campus_Prototipo_v3.html` como `dist/index.html` y ejecuta verificaciones. | Código 0 y `dist/index.html` + `dist/VERSION.txt`. Código 1 si falla alguna verificación. |
-| `node scripts/serve_local.cjs` | Sirve `dist/` en `http://localhost:8080` (configurable con `PORT`). | Servidor activo, logs en consola y `logs/serve_local.log`. |
-| `node scripts/verificar_local.cjs` | Levanta el servidor, prueba GET `/` y GET `/ruta-inexistente`, compara SHA256, guarda resultado. | Código 0 y `logs/verificacion_local.txt` con "OK". Código 1 si falla alguna comprobación. |
+| `node scripts/build_local.cjs` | Crea `dist/` copiando el HTML V3 como `dist/index.html` y valida el contenido. | Código 0; `dist/` con **solo** `index.html`; `VERSION.txt` en `evidencias/despliegue_local/`. Código 1 si falla. |
+| `node scripts/serve_local.cjs` | Sirve `dist/` en `http://127.0.0.1:8080` (configurable con `PORT`). | Servidor activo solo en loopback; log en `logs/serve_local.log`. |
+| `node scripts/verificar_local.cjs` | Levanta el servidor, prueba `GET /` y `GET /ruta-inexistente`, compara el cuerpo HTTP y el hash LF. | Código 0 y bloque "Verificación: OK" en `logs/verificacion_local.txt`; código 1 si falla. |
 
-## Versión servida (datos reales de la ejecución)
+## Qué verifica realmente `verificar_local.cjs`
 
-El último build exitoso dejó los siguientes datos Grabados:
+1. `GET /` → 200 y el cuerpo contiene `ReCircula`.
+2. `GET /ruta-inexistente` → 404.
+3. **SHA256 del cuerpo HTTP recibido** (bytes) = **SHA256 de `dist/index.html`**.
+4. **SHA256 del cuerpo normalizado a LF** (`\r\n` → `\n`) = `2320630bbc84fcc668492450125d4aab2973c77a94d593be3a995abc5acb83b0`.
+5. Coherencia de `VERSION.txt` con el archivo en disco y con la referencia LF.
 
-- **Commit:** `50d4fd2e86d10f090c41eefb653dc559c0df2357`
-- **SHA256 de `dist/index.html`:** `34ab8e44e76bdd4e3ea2c24b64eaf03f691ce6f1ae702651038dd700e3c975aa`
-- **Fecha:** `2026-11-28`
+> **Alcance:** los logs HTTP solo prueban códigos de estado y coincidencia de hash. **B02 y B03 no están verificados por los logs HTTP**: el recorrido funcional depende de la prueba manual en el navegador o de las pruebas Playwright B01–B06, cuyas capturas están en `artifacts/browser-tests/`. No se añadieron capturas nuevas para esta verificación.
 
-Estos datos quedan registrados en `dist/VERSION.txt` y fueron verificados por `scripts/verificar_local.cjs`.
+## Versión servida (datos reales)
 
-## Qué es real y qué no (tabla de estado)
+- **Commit:** `ced66cc8f5668246f330103c27dde8bb80879916` (HEAD al ejecutar la verificación).
+- **SHA256 de `dist/index.html` (bytes en disco, CRLF):** `34ab8e44e76bdd4e3ea2c24b64eaf03f691ce6f1ae702651038dd700e3c975aa`
+- **SHA256 del contenido lógico (LF, referencia CI/Informe):** `2320630bbc84fcc668492450125d4aab2973c77a94d593be3a995abc5acb83b0`
+- **Fecha:** **2026-11-27** a las 21:34:21, hora de Bogotá (UTC-5).
+- **Registro:** `evidencias/despliegue_local/VERSION.txt` (fuera de `dist/`).
+
+**Sobre las fechas:** todas las ejecuciones locales de esta práctica ocurrieron el **2026-11-27** en hora de Bogotá (UTC-5). Los logs del servidor usan UTC, por lo que muestran **2026-11-28** para esas mismas ejecuciones (por ejemplo, `2026-11-28T02:34:21Z` = `2026-11-27 21:34:21` en Bogotá). No son ejecuciones distintas.
+
+## Cómo archivar logs y `dist/` en `evidencias/despliegue_local/`
+
+Comandos exactos desde la raíz del repositorio:
+
+```bash
+mkdir -p evidencias/despliegue_local
+
+# Log del servidor (append de cada petición)
+cp logs/serve_local.log evidencias/despliegue_local/serve_local.log
+
+# Log crudo de la verificación (bloques con hora de Bogotá y UTC)
+cp logs/verificacion_local.txt evidencias/despliegue_local/verificacion_local.log
+
+# Copia del HTML efectivamente servido (opcional, para auditoría)
+cp dist/index.html evidencias/despliegue_local/index_servido.html
+```
+
+`evidencias/despliegue_local/verificacion_local.txt` es el registro curado: conserva el intento **FAIL histórico con causa no registrada** y añade los intentos posteriores con su resultado. El log crudo completo queda en `verificacion_local.log`.
+
+## Qué es real y qué no
 
 | Elemento | Real / Local | Comentario |
 |---|---|---|
-| `dist/` generado | Sí | Copia exacta del workflow `build` de `deploy-firebase.yml`, pero sin Firebase. |
-| Servidor en `localhost:8080` | Sí | Node http nativo, sin dependencias externas. |
-| URL pública de Firebase | **No** | No se ha desplegado ni se crearon recursos en Google Cloud. |
-| Acceso remoto a la app | **No** | La app solo está en localhost; para verla fuera de la máquina se necesitaría túnel (ngrok, etc.), fuera del alcance de esta práctica. |
-| Pruebas Node (V3/V2/R01) | Sí | Ejecutadas localmente; 30/30, 15/15, 1/1 respectivamente. |
-| Evidencias en `evidencias/despliegue_local/` | Sí | `VERSION.txt`, `serve_local.log`, `verificacion_local.txt` quedan ahí para el historial. |
+| `dist/` generado | Sí | Contiene solo `index.html`, igual que el job `build`. |
+| Servidor en `127.0.0.1:8080` | Sí | `http` nativo de Node, solo loopback, sin dependencias externas. |
+| `VERSION.txt` | Sí | Se guarda en `evidencias/despliegue_local/`, no se publica. |
+| URL pública de Firebase | **No** | No se desplegó ni se crearon recursos de Google Cloud. |
+| Acceso desde otra máquina | **No** | El servidor escucha solo en `127.0.0.1`; para acceso externo haría falta un túnel, fuera del alcance. |
+| B02/B03 en el entorno servido | Manual | No los valida el log HTTP; requieren navegador o las pruebas Playwright. |
+| Pruebas Node (V3/V2/R01) | Sí | 30/30, 15/15 y 1/1; R01 V2 falla como se espera. |
 
 ## Cómo volver a una versión estable
 
-Si en algún momento el build o el servidor presentan problemas, el procedimiento de recuperación es:
-
-1. **Ver el historial de commits:**
+1. Revisar el historial: `git log --oneline`.
+2. Revertir el commit problemático: `git revert <commit>` (sin `reset` ni force push).
+3. Reconstruir y verificar:
    ```bash
-   git log --oneline
+   node scripts/build_local.cjs
+   node scripts/verificar_local.cjs
    ```
-   Se muestra el orden de los commits; el último build verde tendrá el SHA más reciente.
+4. Reiniciar el servidor: `node scripts/serve_local.cjs`.
+5. Abrir un PR con CI verde y fusionar solo con autorización.
 
-2. **Revertir a un commit conocido estable:**
-   ```bash
-   git revert <commit-del-problema>
-   ```
-   Esto crea un nuevo commit que deshace los cambios del problema y mantiene el historial limpio.
+El ciclo **`6511cbc` (rojo) → `04c0225` (verde)** del PR #12 demuestra el procedimiento en GitHub Actions.
 
-3. **Reconstruir y verificar después del revert:**
-   ```bash
-   node scripts/build_local.cjs     # vuelve a crear dist/ con el código revertido
-   node scripts/verificar_local.cjs   # comprueba que todo sigue correcto
-   ```
-
-4. **Reiniciar el servidor:**
-   ```bash
-   node scripts/serve_local.cjs
-   ```
-
-5. **Abrir PR con CI verde y fusionar solo con autorización:**
-   Una vez verificado localmente, se puede abrir un Pull Request hacia `feature/devops-ci` o `main`. El ciclo Rojo → Verde ya fue demostrado en los PRs #11 y #12 (commit `6511cbc` revertido por `04c0225`), lo que valida que el procedimiento de revert + build + verify es el camino correcto para integrar cambios seguros.
-
-> **Nota sobre secretos:** La vía local **no usa** ningún secreto, clave JSON ni credenciales de Google Cloud. Los únicos valores que se manejan son variables de entorno portales (`PORT`), completamente opcionales. Para el despliegue real en Firebase serían necesarios `FIREBASE_PROJECT_ID` (variable de GitHub) y `GCP_WORKLOAD_IDENTITY_PROVIDER` / `GCP_SERVICE_ACCOUNT` (secretos de GitHub), los cuales **no** se incluyen en este entorno local reproducible.
-
-## Referencia al ciclo Rojo → Verde del PR #12
-
-- **PR #12** introdujo un cambio intencional que provocaba fallos en `R01` y `P18` (estado Rojo en GitHub Actions, run `46088647642`).
-- Se realizó un **revert** (`04c0225`) que restauró la guarda original de `entregar()`.
-- Después del revert, la suite de pruebas en GitHub Actions quedó **VERDE** (run `46089813291`).
-- Este procedimiento (cambio → test → revert → test) es idéntico al flujo que aquí se documenta: `build_local` + `verificar_local` + ejecución de pruebas locales antes de proponer un PR.
-
----
-*Fin de la documentación de despliegue local reproducible.*
-## Hashes del archivo
-
-**sha256_blob_lf** (hash de referencia): Es el hash del contenido del prototipo con saltos de línea Unix (`\n`). Este es el valor que coincide con el del **Informe DevOps**, la **matriz de evidencias** y las ejecuciones de **GitHub Actions** CI. Se obtiene reemplazando `\r\n` (CRLF) por `\n` (LF) en el contenido original. Es el valor que aparece en `dist/VERSION.txt` como `sha256_blob_lf`.
-
-**sha256_archivo_disco** (hash local): Es el SHA256 de `dist/index.html` tal cual se escribe en disco, con los saltos de línea que usa Windows (`\r\n`, por la configuración `core.autocrlf=true`). Este valor se refleja en el campo `sha256_archivo_disco` de `VERSION.txt`.
-
-**¿Por qué difieren?** La configuración `core.autocrlf=true` en Windows hace que Git transforme los saltos de línea al hacer checkout (deja `\r\n` en el archivo de trabajo) pero los guarde internamente en el blob con LF. Por eso el mismo fichero tiene dos hashes distintos dependiendo de si se considera el contenido lógico (LF) o el archivo físico en disco.
-
-Ambos hashes son válidos; el de referencia para comparar con el informe y CI es el **LF**, y el de disco es el que se obtiene leyendo el archivo bytes a bytes.
+> **Nota sobre secretos:** la vía local no usa secretos ni credenciales de Google Cloud. Solo se maneja `PORT`, opcional. Para Firebase se necesitarían `FIREBASE_PROJECT_ID` (variable) y `GCP_WORKLOAD_IDENTITY_PROVIDER` / `GCP_SERVICE_ACCOUNT` (secretos), que **no** se incluyen aquí.

@@ -4,3 +4,5 @@
 [2026-11-28T00:54:26.182Z] GET /ruta-inexistente → 404
 [2026-11-28T00:59:52.897Z] GET / → 200
 [2026-11-28T00:59:52.917Z] GET /ruta-inexistente → 404
+[2026-11-28T02:34:21.254Z] GET / → 200
+[2026-11-28T02:34:21.272Z] GET /ruta-inexistente → 404

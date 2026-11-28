@@ -8,9 +8,11 @@ const { execSync } = require('child_process');
 
 // Ruta al prototipo original
 const htmlSrc = path.join(__dirname, '..', 'prototipo', 'ReCircula_Campus_Prototipo_v3.html');
-// Directorio dist y archivo VERSION.txt
+// dist/ debe contener SOLO index.html, igual que el job build de deploy-firebase.yml
 const distDir = path.join(__dirname, '..', 'dist');
-const versionFile = path.join(distDir, 'VERSION.txt');
+// VERSION.txt vive fuera de dist/ para no publicarse
+const evidenceDir = path.join(__dirname, '..', 'evidencias', 'despliegue_local');
+const versionFile = path.join(evidenceDir, 'VERSION.txt');
 
 // --- 1. Borrar y recrear dist/
 try {
@@ -50,7 +52,7 @@ if (fileCount !== 1) {
   console.error(`ERROR: se esperaban 1 archivo en dist/, hallados ${fileCount}.`);
   process.exit(1);
 } else {
-  console.log(`✓ exactamente 1 archivo en dist/.`);
+  console.log('✓ exactamente 1 archivo en dist/ (solo index.html).');
 }
 
 // 3c. test ! -e dist/docs, dist/originales, dist/evidencias
@@ -124,8 +126,9 @@ const nowBogota = new Date(nowUTC.getTime() - bogotaOffset);
 const dateBogota = nowBogota.toISOString().split('T')[0]; // formato YYYY-MM-DD
 console.log(`Fecha (hora de Bogotá): ${dateBogota}`);
 
-// --- 7. Escribir dist/VERSION.txt con los dos hashes y los datos ---
+// --- 7. Escribir VERSION.txt fuera de dist/ ---
 try {
+  fs.mkdirSync(evidenceDir, { recursive: true });
   const versionContent = `commit=${commitSha}\nsha256_blob_lf=${sha256_blob_lf}\nsha256_archivo_disco=${sha256_disco}\ndate=${dateBogota}\n`;
   fs.writeFileSync(versionFile, versionContent, 'utf8');
   console.log(`Escrito ${versionFile}`);

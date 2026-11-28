@@ -5,148 +5,171 @@ const crypto = require('crypto');
 const http = require('http');
 const fs = require('fs');
 const path = require('path');
-const { execSync } = require('child_process');
+const { spawn } = require('child_process');
 
 const port = parseInt(process.env.PORT, 10) || 8080;
+const host = '127.0.0.1';
 const distDir = path.join(__dirname, '..', 'dist');
-const versionFile = path.join(distDir, 'VERSION.txt');
-const logFilePath = path.join(__dirname, '..', 'logs', 'verificacion_local.txt');
+const indexPath = path.join(distDir, 'index.html');
+const evidenceDir = path.join(__dirname, '..', 'evidencias', 'despliegue_local');
+const versionFile = path.join(evidenceDir, 'VERSION.txt');
+const logsDir = path.join(__dirname, '..', 'logs');
+const logFilePath = path.join(logsDir, 'verificacion_local.txt');
 
-// Asegurar que el archivo VERSION.txt exista (generado por build_local)
+// Hash de referencia del contenido lógico (LF), acordado con CI e informe.
+const REF_SHA_LF = '2320630bbc84fcc668492450125d4aab2973c77a94d593be3a995abc5acb83b0';
+
+function sha256(buffer) {
+  return crypto.createHash('sha256').update(buffer).digest('hex');
+}
+
+// Fecha en hora de Bogotá (UTC-5), sin depender de la zona del sistema.
+function formatBogota(date) {
+  const bogota = new Date(date.getTime() - 5 * 60 * 60 * 1000);
+  return bogota.toISOString().replace('T', ' ').slice(0, 19);
+}
+
+// Asegurar que VERSION.txt (generado por build_local) exista
 if (!fs.existsSync(versionFile)) {
-  console.error('ERROR: VERSION.txt no encontrado. Ejecuta build_local.cjs primero.');
+  console.error('ERROR: VERSION.txt no encontrado en evidencias/despliegue_local/. Ejecuta build_local.cjs primero.');
   process.exit(1);
 }
 
-// Leer los hashes desde VERSION.txt
-let sha256_blob_lf = '';
-let sha256_archivo_disco = '';
+// Leer los hashes registrados por build_local
+let versionLf = '';
+let versionDisk = '';
 try {
   const vContent = fs.readFileSync(versionFile, 'utf8');
-  const LFmatch = vContent.match(/^sha256_blob_lf=(.+)$/m);
-  const DiscoMatch = vContent.match(/^sha256_archivo_disco=(.+)$/m);
-  if (LFmatch) {
-    sha256_blob_lf = LFmatch[1].trim();
-  } else {
-    console.error('ERROR: no se encontró sha256_blob_lf en VERSION.txt');
+  const lfMatch = vContent.match(/^sha256_blob_lf=(.+)$/m);
+  const diskMatch = vContent.match(/^sha256_archivo_disco=(.+)$/m);
+  if (!lfMatch || !diskMatch) {
+    console.error('ERROR: VERSION.txt no contiene sha256_blob_lf y sha256_archivo_disco.');
     process.exit(1);
   }
-  if (DiscoMatch) {
-    sha256_archivo_disco = DiscoMatch[1].trim();
-  } else {
-    console.error('ERROR: no se encontró sha256_archivo_disco en VERSION.txt');
-    process.exit(1);
-  }
+  versionLf = lfMatch[1].trim();
+  versionDisk = diskMatch[1].trim();
 } catch (err) {
   console.error('ERROR al leer VERSION.txt:', err.message);
   process.exit(1);
 }
 
-// Variables para controlar los resultados
 let allOk = true;
-let serverUrl = `http://localhost:${port}`;
 
-// Función para hacer una petición GET y devolver el cuerpo
+// Petición GET que conserva el cuerpo como Buffer (bytes exactos).
 function doGet(urlPath) {
   return new Promise((resolve, reject) => {
-    const options = {
-      hostname: 'localhost',
-      port: port,
-      path: urlPath,
-      method: 'GET',
-    };
-    const req = http.request(options, (res) => {
-      let data = '';
-      res.on('data', chunk => data += chunk);
-      res.on('end', () => {
-        resolve({
-          statusCode: res.statusCode,
-          body: data,
-          headers: res.headers,
+    const req = http.request(
+      { hostname: host, port, path: urlPath, method: 'GET' },
+      (res) => {
+        const chunks = [];
+        res.on('data', (chunk) => chunks.push(chunk));
+        res.on('end', () => {
+          resolve({ statusCode: res.statusCode, body: Buffer.concat(chunks), headers: res.headers });
         });
-      });
-    });
+      },
+    );
     req.on('error', reject);
     req.end();
   });
 }
 
-// Activar servidor (ejecutar serve_local.cjs como subprocess)
-console.log('Iniciando servidor local...');
-const serverProc = require('child_process').spawn('node', [
-  require('path').join(__dirname, 'serve_local.cjs'),
-  '--port', port.toString(),
-], {
+console.log('Iniciando servidor local en 127.0.0.1...');
+const serverProc = spawn(process.execPath, [path.join(__dirname, 'serve_local.cjs')], {
   stdio: ['ignore', 'pipe', 'pipe'],
+  env: { ...process.env, PORT: String(port) },
 });
 
-// Esperar un momento para que el servidor arranque
 setTimeout(async () => {
+  const startedAt = new Date();
+  const lines = [];
+  const record = (line) => {
+    console.log(line);
+    lines.push(line);
+  };
+
   try {
-    // 1. GET a "/" esperando 200 y que contenga "ReCircula"
+    // 1. GET / → 200 y contenido esperado
     const rootRes = await doGet('/');
-    console.log(`GET / → status: ${rootRes.statusCode}`);
+    record(`GET / → status: ${rootRes.statusCode}`);
     if (rootRes.statusCode !== 200) {
-      console.error('ERROR: expected 200, got', rootRes.statusCode);
+      record('ERROR: se esperaba 200.');
       allOk = false;
-    } else if (!rootRes.body.includes('ReCircula')) {
-      console.error('ERROR: response body no contiene "ReCircula"');
+    } else if (!rootRes.body.toString('utf8').includes('ReCircula')) {
+      record('ERROR: el cuerpo no contiene "ReCircula".');
       allOk = false;
     } else {
-      console.log('✓ GET /: 200 y contiene "ReCircula".');
+      record('OK: GET / devuelve 200 y contiene "ReCircula".');
     }
 
-    // 2. GET a una ruta inexistente esperando 404
+    // 2. GET a ruta inexistente → 404
     const badRes = await doGet('/ruta-inexistente');
-    console.log(`GET /ruta-inexistente → status: ${badRes.statusCode}`);
+    record(`GET /ruta-inexistente → status: ${badRes.statusCode}`);
     if (badRes.statusCode !== 404) {
-      console.error('ERROR: expected 404, got', badRes.statusCode);
+      record('ERROR: se esperaba 404.');
       allOk = false;
     } else {
-      console.log('✓ GET /ruta-inexistente: 404.');
+      record('OK: GET /ruta-inexistente devuelve 404.');
     }
 
-    // 3. Comparar SHA256 servido con el de dist/index.html y mostrar hashes
-    // Calculamos el SHA256 del archivo dist/index.html (bytes servidos)
-    let servedSha = '';
-    try {
-      const indexContent = fs.readFileSync(path.join(distDir, 'index.html'));
-      servedSha = crypto.createHash('sha256').update(indexContent).digest('hex');
-      console.log(`SHA256 (archivo en disco, bytes servidos): ${servedSha}`);
-      console.log(`SHA256 esperado (VERSION.txt, sha256_archivo_disco):    ${sha256_archivo_disco}`);
-      if (servedSha === sha256_archivo_disco) {
-        console.log('✓ SHA256 (archivo en disco) coincide.');
-      } else {
-        console.error('ERROR: SHA256 (archivo en disco) no coincide.');
-        allOk = false;
-      }
-    } catch (err) {
-      console.error('ERROR al calcular SHA256:', err.message);
+    // 3. SHA256 del CUERPO HTTP recibido (bytes) frente al archivo en disco
+    const bodySha = sha256(rootRes.body);
+    const fileSha = sha256(fs.readFileSync(indexPath));
+    record(`SHA256 cuerpo HTTP (bytes):   ${bodySha}`);
+    record(`SHA256 dist/index.html:       ${fileSha}`);
+    if (bodySha === fileSha) {
+      record('OK: el cuerpo HTTP coincide byte a byte con dist/index.html.');
+    } else {
+      record('ERROR: el cuerpo HTTP NO coincide con dist/index.html.');
       allOk = false;
     }
 
-    // Mostrar también el hash LF (de referencia, blob Git)
-    console.log(`SHA256 (blob Git, LF, referencia): ${sha256_blob_lf}`);
-
-    // 4. Guardar resultado en logs/verificacion_local.txt
-    const resultLine = `[${new Date().toISOString()}] verificación_local: ${allOk ? 'OK' : 'FAIL'}\n`;
-    const logsDir = path.join(__dirname, '..', 'logs');
-    if (!fs.existsSync(logsDir)) {
-      fs.mkdirSync(logsDir, { recursive: true });
+    // 4. SHA256 del cuerpo normalizado a LF frente a la referencia
+    const bodyLfSha = sha256(Buffer.from(rootRes.body.toString('utf8').replace(/\r\n/g, '\n'), 'utf8'));
+    record(`SHA256 cuerpo normalizado LF: ${bodyLfSha}`);
+    record(`SHA256 referencia LF:         ${REF_SHA_LF}`);
+    if (bodyLfSha === REF_SHA_LF) {
+      record('OK: el cuerpo normalizado a LF coincide con la referencia 2320630b…c83b0.');
+    } else {
+      record('ERROR: el cuerpo normalizado a LF NO coincide con la referencia.');
+      allOk = false;
     }
-    fs.appendFileSync(logFilePath, resultLine);
-    console.log(`Resultado guardado en ${logFilePath}`);
 
-    // 5. Apagar el servidor
-    serverProc.kill();
-    console.log('Servidor detenido.');
-
-    // Código de salida
-    process.exit(allOk ? 0 : 1);
+    // 5. Coherencia con lo registrado por build_local
+    record(`VERSION.txt sha256_archivo_disco: ${versionDisk}`);
+    record(`VERSION.txt sha256_blob_lf:       ${versionLf}`);
+    if (versionDisk !== fileSha) {
+      record('ERROR: VERSION.txt no coincide con dist/index.html.');
+      allOk = false;
+    }
+    if (versionLf !== REF_SHA_LF) {
+      record('ERROR: VERSION.txt no coincide con la referencia LF.');
+      allOk = false;
+    }
   } catch (err) {
-    console.error('ERROR durante la verificación:', err);
+    record(`ERROR durante la verificación: ${err.message}`);
     allOk = false;
-    try { serverProc.kill(); } catch (e) {}
-    process.exit(1);
   }
-}, 3000); // dar tiempo al servidor para iniciar
+
+  // 6. Registrar el resultado con hora de Bogotá y UTC
+  const status = allOk ? 'OK' : 'FAIL';
+  const block = [
+    '---',
+    `Verificación: ${status}`,
+    `Fecha (Bogotá, UTC-5): ${formatBogota(startedAt)}`,
+    `Fecha (UTC): ${startedAt.toISOString()}`,
+    ...lines,
+  ].join('\n');
+
+  try {
+    if (!fs.existsSync(logsDir)) fs.mkdirSync(logsDir, { recursive: true });
+    fs.appendFileSync(logFilePath, block + '\n');
+    console.log(`Resultado guardado en ${logFilePath}`);
+  } catch (err) {
+    console.error('ERROR al guardar el resultado:', err.message);
+  }
+
+  // 7. Apagar el servidor y salir con código 1 si algo falló
+  try { serverProc.kill(); } catch (e) {}
+  console.log('Servidor detenido.');
+  process.exit(allOk ? 0 : 1);
+}, 2000);
