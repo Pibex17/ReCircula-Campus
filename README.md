@@ -2,6 +2,9 @@
 
 Prototipo académico de economía circular para el préstamo de recursos dentro de un campus universitario. Forma parte del portafolio de la asignatura **Modelado Ágil de Software (IS-505), Unidad 4**, y de la práctica DevOps del proyecto.
 
+# LINK DEMO
+https://drive.google.com/drive/folders/1QfCuQIRrGGsuZX2qcb7EaatPBDvmug67?usp=sharing
+
 ## Descripción
 
 ReCircula Campus permite simular el recorrido de un recurso reutilizable:
