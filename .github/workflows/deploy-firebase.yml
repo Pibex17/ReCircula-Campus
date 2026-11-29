@@ -1,0 +1,158 @@
+name: Deploy Firebase Hosting
+
+# Requiere en GitHub:
+# - Variable: FIREBASE_PROJECT_ID
+# - Secret:   GCP_WORKLOAD_IDENTITY_PROVIDER
+# - Secret:   GCP_SERVICE_ACCOUNT
+#
+# El proyecto usa Workload Identity Federation (OIDC). No se almacenan claves
+# de cuenta de servicio en el repositorio.
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: firebase-hosting-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  test:
+    name: Pruebas antes del despliegue
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Configurar Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Verificar Node.js
+        run: node -v
+
+      - name: P01-P30 · dominio V3
+        run: node --test pruebas/dominio_v3.test.cjs
+
+      - name: Pruebas históricas V2
+        run: node --test pruebas/historicas/v2.test.cjs
+
+      - name: R01 · regresión V3
+        run: node --test pruebas/regresion_entrega.cjs
+
+      - name: R01 · regresión V2 (fallo esperado)
+        shell: bash
+        run: |
+          set +e
+          PROTOTIPO_VERSION=v2 node --test pruebas/regresion_entrega.cjs > /tmp/regresion_v2.log 2>&1
+          code=$?
+          set -e
+          cat /tmp/regresion_v2.log
+          if [ "$code" -eq 0 ]; then
+            echo "::error::R01 V2 debía fallar y no falló."
+            exit 1
+          fi
+          if ! grep -q '^not ok 1 - R01' /tmp/regresion_v2.log; then
+            echo "::error::R01 V2 no produjo el fallo esperado de R01."
+            exit 1
+          fi
+          echo "OK: R01 V2 falló como se esperaba (código $code)."
+
+  build:
+    name: Construir sitio estático
+    needs: test
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Preparar dist/
+        run: |
+          mkdir -p dist
+          cp prototipo/ReCircula_Campus_Prototipo_v3.html dist/index.html
+          test -s dist/index.html
+          test "$(find dist -type f | wc -l)" -eq 1
+          test ! -e dist/docs
+          test ! -e dist/originales
+          test ! -e dist/evidencias
+          if find dist -type f \( -name '*.pdf' -o -name '*.docx' -o -name '*.md' \) | grep -q .; then
+            echo "::error::dist contiene documentos internos."
+            exit 1
+          fi
+          find dist -type f -print
+
+      - name: Subir artefacto del sitio
+        uses: actions/upload-artifact@v4
+        with:
+          name: firebase-dist
+          path: dist/
+          if-no-files-found: error
+          retention-days: 1
+
+  deploy:
+    name: Desplegar en Firebase Hosting
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Configurar Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Descargar sitio
+        uses: actions/download-artifact@v4
+        with:
+          name: firebase-dist
+          path: dist
+
+      - name: Verificar configuración de despliegue
+        shell: bash
+        env:
+          FIREBASE_PROJECT_ID: ${{ vars.FIREBASE_PROJECT_ID }}
+          GCP_WORKLOAD_IDENTITY_PROVIDER: ${{ secrets.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          GCP_SERVICE_ACCOUNT: ${{ secrets.GCP_SERVICE_ACCOUNT }}
+        run: |
+          missing=0
+          for name in FIREBASE_PROJECT_ID GCP_WORKLOAD_IDENTITY_PROVIDER GCP_SERVICE_ACCOUNT; do
+            if [ -z "${!name}" ]; then
+              echo "::error::Falta $name en la configuración de GitHub."
+              missing=1
+            fi
+          done
+          test -f firebase.json || { echo "::error::Falta firebase.json."; missing=1; }
+          test -f dist/index.html || { echo "::error::Falta dist/index.html."; missing=1; }
+          exit "$missing"
+
+      - name: Autenticar en Google Cloud (OIDC)
+        uses: google-github-actions/auth@v3
+        with:
+          workload_identity_provider: ${{ secrets.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ secrets.GCP_SERVICE_ACCOUNT }}
+          project_id: ${{ vars.FIREBASE_PROJECT_ID }}
+
+      - name: Instalar Firebase CLI
+        run: npm install --global firebase-tools@15.37.0 --no-fund --no-audit
+
+      - name: Verificar Firebase CLI
+        run: firebase --version
+
+      - name: Desplegar en Firebase Hosting
+        env:
+          FIREBASE_PROJECT_ID: ${{ vars.FIREBASE_PROJECT_ID }}
+        run: firebase deploy --only hosting --project "$FIREBASE_PROJECT_ID" --non-interactive

@@ -1,0 +1,8 @@
+Hallazgos de la comprobación automatizada de accesibilidad V3
+Alcance: comprobaciones automatizadas; no es una auditoría WCAG 2.1 AA completa.
+No se evaluó con lectores de pantalla, usuarios participantes, zoom 200%, texto espaciado ni todos los criterios manuales.
+
+Advertencias:
+WARN Contraste de borde light bd/sf — 1.62:1; revisar manualmente el requisito 1.4.11 de componentes de interfaz
+WARN Contraste de borde dark bd/sf — 1.66:1; revisar manualmente el requisito 1.4.11 de componentes de interfaz
+WARN Foco después de aplicar filtros — el foco vuelve a BODY; revisar continuidad de foco
