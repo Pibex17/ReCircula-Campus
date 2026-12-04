@@ -1,0 +1,72 @@
+name: Browser tests (opcional)
+
+# Workflow independiente y manual. No bloquea el CI principal.
+# Ejecuta las pruebas existentes contra el HTML V3 local; no usa una URL pública.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: browser-tests-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  browser-tests:
+    name: Navegador y accesibilidad
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Configurar Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: 'pip'
+          cache-dependency-path: requirements-dev.txt
+
+      - name: Instalar dependencias de pruebas
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements-dev.txt
+
+      - name: Instalar Chromium
+        run: python -m playwright install --with-deps chromium
+
+      - name: Verificar versiones
+        run: |
+          python --version
+          python -m playwright --version
+
+      - name: Pruebas funcionales de navegador
+        env:
+          RECIRCULA_EVIDENCE_DIR: artifacts/browser-tests/functional
+          PYTHONUTF8: '1'
+        run: |
+          set -o pipefail
+          mkdir -p artifacts/browser-tests/functional
+          python pruebas/navegador_v3.py 2>&1 | tee artifacts/browser-tests/functional/navegador_v3.log
+
+      - name: Comprobaciones de accesibilidad
+        if: always()
+        env:
+          RECIRCULA_EVIDENCE_DIR: artifacts/browser-tests/accessibility
+          PYTHONUTF8: '1'
+        run: |
+          set -o pipefail
+          mkdir -p artifacts/browser-tests/accessibility
+          python pruebas/accesibilidad_v3.py 2>&1 | tee artifacts/browser-tests/accessibility/accesibilidad_v3.log
+
+      - name: Subir capturas y logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: browser-tests-evidence
+          path: artifacts/browser-tests/
+          if-no-files-found: warn
+          retention-days: 14

@@ -1,0 +1,30 @@
+=== Registro de verificación local ===
+
+Intento 1: FAIL
+  Causa: causa no registrada (el log no especifica el motivo exacto del fallo al comparar hashes; el script precedente no diferenciaba blob LF vs archivo en disco)
+  Corrección: Se actualizaron scripts/build_local.cjs y scripts/verificar_local.cjs para calcular y comparar dos hashes: sha256_blob_lf (contenido lógico con saltos de línea Unix) y sha256_archivo_disco (bytes en disco con CRLF por autocrlf=true). Además, se añadió la muestra del hash LF en la verificación.
+
+Intento 2: OK
+  Fecha y hora: 27 de noviembre de 2026, 19:59:52 (hora de Bogotá, UTC-5)
+  Prueba GET / : 200 (body contiene "ReCircula")
+  Prueba GET /ruta-inexistente : 404
+  Comparación SHA256: coincide
+    - sha256_archivo_disco (bytes en disco): 34ab8e44e76bdd4e3ea2c24b64eaf03f691ce6f1ae702651038dd700e3c975aa
+    - sha256_blob_lf (contenido lógico, referencia CI/Informe): 2320630bbc84fcc668492450125d4aab2973c77a94d593be3a995abc5acb83b0
+  Estado: éxito
+  Nota: el registro UTC de esta misma ejecución es 2026-11-28T00:59:52Z; en Bogotá (UTC-5) corresponde al 2026-11-27.
+
+Intento 3: OK (verificación del cuerpo HTTP y del hash LF)
+  Fecha y hora: 27 de noviembre de 2026, 21:34:21 (hora de Bogotá, UTC-5) = 2026-11-28T02:34:21Z (UTC)
+  Servidor: 127.0.0.1:8080 (solo loopback)
+  dist/: únicamente index.html; VERSION.txt se guarda en evidencias/despliegue_local/
+  GET / : 200; el cuerpo contiene "ReCircula"
+  GET /ruta-inexistente : 404
+  SHA256 del cuerpo HTTP (bytes): 34ab8e44e76bdd4e3ea2c24b64eaf03f691ce6f1ae702651038dd700e3c975aa
+  SHA256 de dist/index.html (bytes): 34ab8e44e76bdd4e3ea2c24b64eaf03f691ce6f1ae702651038dd700e3c975aa
+  Comparación cuerpo HTTP vs archivo: OK (coincide byte a byte)
+  SHA256 del cuerpo normalizado LF: 2320630bbc84fcc668492450125d4aab2973c77a94d593be3a995abc5acb83b0
+  SHA256 de referencia LF: 2320630bbc84fcc668492450125d4aab2973c77a94d593be3a995abc5acb83b0
+  Comparación LF vs referencia: OK
+  VERSION.txt: commit=ced66cc8f5668246f330103c27dde8bb80879916; sha256_archivo_disco y sha256_blob_lf coinciden con los valores anteriores
+  Estado: éxito (código de salida 0)
