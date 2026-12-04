@@ -1,0 +1,83 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: Pruebas Node.js
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Configurar Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Verificar Node.js
+        run: node -v
+
+      - name: Preparar carpeta de artefactos
+        run: mkdir -p artifacts
+
+      - name: P01-P30 · dominio V3
+        shell: bash
+        run: |
+          set -o pipefail
+          node --test --test-reporter=tap pruebas/dominio_v3.test.cjs | tee artifacts/dominio_v3.tap
+
+      - name: Pruebas históricas V2
+        shell: bash
+        run: |
+          set -o pipefail
+          node --test --test-reporter=tap pruebas/historicas/v2.test.cjs | tee artifacts/historica_v2.tap
+
+      - name: R01 · regresión V3
+        shell: bash
+        run: |
+          set -o pipefail
+          node --test --test-reporter=tap pruebas/regresion_entrega.cjs | tee artifacts/regresion_v3.tap
+
+      - name: R01 · regresión V2 (fallo esperado)
+        shell: bash
+        run: |
+          set +e
+          PROTOTIPO_VERSION=v2 node --test --test-reporter=tap pruebas/regresion_entrega.cjs > artifacts/regresion_v2.tap 2>&1
+          code=$?
+          set -e
+          cat artifacts/regresion_v2.tap
+          if [ "$code" -eq 0 ]; then
+            echo "::error::R01 V2 debía fallar y no falló."
+            exit 1
+          fi
+          if ! grep -q '^not ok 1 - R01' artifacts/regresion_v2.tap; then
+            echo "::error::R01 V2 no produjo el fallo esperado de R01."
+            exit 1
+          fi
+          echo "OK: R01 V2 falló como se esperaba (código $code)."
+
+      - name: Publicar logs TAP
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: tap-logs
+          path: artifacts/
+          if-no-files-found: warn
+          retention-days: 14

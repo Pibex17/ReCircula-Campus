@@ -1,0 +1,98 @@
+# DESACTIVADO: reemplazado por deploy-firebase.yml.
+# Se conserva como referencia histórica; no eliminar sin autorización.
+name: Deploy GitHub Pages (desactivado)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  test:
+    name: Pruebas antes del despliegue
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Configurar Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Verificar Node.js
+        run: node -v
+
+      - name: P01-P30 · dominio V3
+        run: node --test pruebas/dominio_v3.test.cjs
+
+      - name: Pruebas históricas V2
+        run: node --test pruebas/historicas/v2.test.cjs
+
+      - name: R01 · regresión V3
+        run: node --test pruebas/regresion_entrega.cjs
+
+      - name: R01 · regresión V2 (fallo esperado)
+        shell: bash
+        run: |
+          set +e
+          PROTOTIPO_VERSION=v2 node --test pruebas/regresion_entrega.cjs > /tmp/regresion_v2.log 2>&1
+          code=$?
+          set -e
+          cat /tmp/regresion_v2.log
+          if [ "$code" -eq 0 ]; then
+            echo "::error::R01 V2 debía fallar y no falló."
+            exit 1
+          fi
+          if ! grep -q '^not ok 1 - R01' /tmp/regresion_v2.log; then
+            echo "::error::R01 V2 no produjo el fallo esperado de R01."
+            exit 1
+          fi
+          echo "OK: R01 V2 falló como se esperaba (código $code)."
+
+  build:
+    name: Preparar sitio
+    needs: test
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      # Pages debe estar habilitado en Settings > Pages > Source: GitHub Actions.
+      - name: Preparar _site/index.html
+        run: |
+          mkdir -p _site
+          cp prototipo/ReCircula_Campus_Prototipo_v3.html _site/index.html
+          test -s _site/index.html
+          ls -l _site
+
+      - name: Configurar Pages
+        uses: actions/configure-pages@v5
+
+      - name: Subir artefacto de Pages
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+  deploy:
+    name: Desplegar en GitHub Pages (desactivado; no ejecutar)
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+
+    steps:
+      - name: Desplegar
+        id: deployment
+        uses: actions/deploy-pages@v4
